@@ -4,7 +4,7 @@ import BrandLogo from './BrandLogo';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 const TARGET = 18;
-const DETAILS_MIN_LENGTH = 1;
+const DETAILS_MIN_LENGTH = 10;
 
 type DrawRow = {
   status: string | null;
@@ -240,7 +240,7 @@ export default function RandomGilfPage() {
       return;
     }
     if (body.length < DETAILS_MIN_LENGTH) {
-      setMessage({ type: 'error', text: 'กรุณากรอกรายละเอียดของขวัญ' });
+      setMessage({ type: 'error', text: 'กรุณากรอกรายละเอียดของขวัญอย่างน้อย 10 ตัวอักษร' });
       return;
     }
 
