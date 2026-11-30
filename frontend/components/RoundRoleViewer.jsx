@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
  * ไฟล์คอมโพแนนเดียว (single-file component)
  * - แบ่งเป็น 4 Round × 3 Role (ปลดล็อกทีละรอบ)
  * - กด "เลือกบทนี้" → เปิดหน้าอ่านรายละเอียดทันที (1 ขั้นตอน)
- * - เปิดบทที่เล่น 1 บทในรอบปัจจุบัน → กด "เสร็จรอบนี้" → ปลดล็อกรอบถัดไป
+ * - เปิดบทที่เล่น 1 บทในรอบปัจจุบัน → กด "เสร็จรอบนี้" → ปลดล็อกและไปรอบถัดไป
  * - ข้อมูลทั้ง 4 รอบมาจากเอกสาร Role A / B / C (EN-TH)
  * ------------------------------------------------------------------ */
 
@@ -550,17 +550,66 @@ const ROUNDS = [
 
 ];
 
-
-
 const RR_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800;900&display=swap";
+const RR_PROMPT_STACK = '"Prompt","Anuphan",ui-sans-serif,sans-serif';
+const RR_THEME_ROOT = `:root{--bg:#f4f6fb;--card:#ffffff;--ink:#182235;--muted:#61708a;--line:#e3e8f2;--brand:#3355d6;--blue:#3355d6;--amber:#d4a53a;--green:#20865c;--soft-blue:#eef2ff;--soft-amber:#fff8e1;--soft-green:#eaf5f0;--mono:${RR_PROMPT_STACK}}`;
+
+const RR_STORE_LANG = "rr-lang";
+
+function rrStorageGet(key, fallback = null) {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v;
+  } catch {
+    return fallback;
+  }
+}
+
+function rrStorageSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+}
+
+function rrReadLang() {
+  const l = rrStorageGet(RR_STORE_LANG);
+  return l === "en" || l === "th" ? l : "th";
+}
+
+/** ลบคีย์เก่า — ความคืบหน้ากิจกรรม 1 ไม่เก็บข้ามการรีเฟรช */
+function rrClearProgress() {
+  ["rr-unlocked", "rr-round", "rr-visited", "rr-selected", "rr-screen"].forEach((k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch {}
+  });
+}
+
+function usePromptFonts() {
+  useEffect(() => {
+    if (document.querySelector('link[data-rr-fonts], link[href*="family=Prompt"]')) return;
+    if (!document.querySelector('link[href="https://fonts.gstatic.com"][rel="preconnect"]')) {
+      const preconnect = document.createElement("link");
+      preconnect.rel = "preconnect";
+      preconnect.href = "https://fonts.gstatic.com";
+      preconnect.crossOrigin = "anonymous";
+      document.head.appendChild(preconnect);
+    }
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = RR_FONTS_HREF;
+    link.dataset.rrFonts = "1";
+    document.head.appendChild(link);
+  }, []);
+}
 
 const CSS = `
 @import url("${RR_FONTS_HREF}");
-:root{--bg:#f4f6fb;--card:#ffffff;--ink:#182235;--muted:#61708a;--line:#e3e8f2;--brand:#3355d6;--blue:#3355d6;--amber:#d4a53a;--green:#20865c;--soft-blue:#eef2ff;--soft-amber:#fff8e1;--soft-green:#eaf5f0;--mono:"Prompt","Anuphan",ui-sans-serif,sans-serif}
+${RR_THEME_ROOT}
 *{box-sizing:border-box}
 body{margin:0}
-.rr{font-family:"Prompt","Anuphan",ui-sans-serif,sans-serif !important;color:var(--ink);background:var(--bg) !important;min-height:100vh;padding:32px 18px 72px}
+.rr{font-family:${RR_PROMPT_STACK} !important;color:var(--ink);background:var(--bg) !important;min-height:100vh;padding:32px 18px 72px}
 .rr-wrap{max-width:1120px;margin:0 auto}
 .rr-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .stepper{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 0;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -570,7 +619,13 @@ body{margin:0}
 .step.active .step-num{background:var(--brand);color:#fff;box-shadow:0 0 0 3px var(--soft-blue)}
 .step.done .step-num{background:var(--green);color:#fff}
 .step-line{flex:1;min-width:12px;height:1px;background:var(--line)}
-.docbar{display:flex;justify-content:flex-end;align-items:center;gap:14px;flex-wrap:wrap;padding:0;margin:14px 0 0}
+.docbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:0;margin:14px 0 0}
+.actbadge{font-family:var(--mono);font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:var(--green);border-radius:99px;padding:5px 12px}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--brand);background:var(--brand);color:#fff;border-radius:12px;padding:10px 18px;font-size:13px;font-weight:800;font-family:var(--mono);letter-spacing:.02em;cursor:pointer;box-shadow:0 4px 16px #3355d64a;transition:transform .16s,box-shadow .16s,background .16s;flex-shrink:0}
+.homebtn:hover{background:#2a48c4;border-color:#2a48c4;transform:translateY(-1px);box-shadow:0 8px 22px #3355d65c}
+.homebtn:active{transform:translateY(0);box-shadow:0 3px 10px #3355d642}
+.resetprog{border:0;background:transparent;color:var(--muted);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;font-family:var(--mono);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.resetprog:hover{color:#b33c3c}
 .docwrap{display:grid;grid-template-columns:minmax(230px,0) 1fr;gap:16px;align-items:start;margin-top:12px}
 .docsidebar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 12px;align-self:start}
 .docsidebar-title{margin:0 0 12px 10px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
@@ -603,31 +658,55 @@ body{margin:0}
 .roundtab.locked{opacity:.62;cursor:not-allowed;background:transparent}
 .roundtab.locked:hover{transform:none}
 .roundtab.locked .roundnum{background:#eceff5;color:#9aa4b6}
+.roundtab.played{border-color:#bfe6cf;background:var(--soft-green)}
+.roundtab.played.on{border-color:var(--brand);background:var(--soft-amber)}
+.playedmark{display:inline-flex;align-items:center;gap:3px;margin-left:auto;font-size:9px;font-weight:900;color:#1d7a45;background:#e8f7ee;border:1px solid #bfe6cf;border-radius:99px;padding:2px 7px;white-space:nowrap}
 .roundtab:disabled{box-shadow:none}
-.cardhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cardhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
 .readmark{font-size:10px;font-weight:800;color:#1d7a45;background:#e8f7ee;border-radius:6px;padding:4px 8px}
-.sectionhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
-.sectionhead h2{font-size:18px;margin:0}
-.sectionhead span{font-size:12px;color:var(--muted)}
-.openrow{margin:18px 0 2px;text-align:center}
-.openbtn{border:3px solid var(--brand);border-radius:14px;padding:11px 26px;font-weight:800;font-size:14px;color:var(--brand);background:transparent;font-family:var(--mono);letter-spacing:.08em;cursor:pointer;transition:.18s}
-.openbtn.ready{background:var(--brand);color:#fff;border-color:var(--brand);font-size:15px;padding:13px 30px;box-shadow:0 6px 20px #3355d659,0 0 0 4px #3355d61a;animation:rr-pulse 2s ease-in-out infinite}
-.openbtn.ready:hover{transform:translateY(-2px);box-shadow:0 10px 26px #3355d673,0 0 0 5px #3355d61f}
-.openbtn:disabled{color:var(--muted);border-color:#c8d0de;cursor:not-allowed}
+.docmain{margin-top:8px}
+.sectionhead{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 22px;box-shadow:0 4px 18px #1a2b500c}
+.sectionhead h2{font-size:clamp(17px,2.5vw,20px);margin:0 0 8px;line-height:1.35;color:var(--ink)}
+.sectionsub{margin:0;font-size:13px;color:var(--muted);line-height:1.6;max-width:62ch}
+.openrow{margin:28px 0 0;display:flex;justify-content:center}
+.openrow-bar{display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%;max-width:420px}
+.openrow-bar.openrow-bar--split{max-width:min(100%,680px)}
+@media(min-width:720px){
+  .openrow-bar.openrow-bar--split{flex-direction:row;align-items:stretch}
+  .openrow-bar.openrow-bar--split .openbtn{flex:1 1 0;min-width:0}
+  .openrow-bar.openrow-bar--split .openbtn.finish{flex:0 1 auto;min-width:11rem}
+}
+.openbtn{border:2px solid var(--line);border-radius:14px;padding:14px 22px;font-weight:800;font-size:14px;color:var(--ink);background:var(--card);font-family:var(--mono);letter-spacing:.04em;cursor:pointer;transition:.18s;width:100%;min-height:52px}
+.openbtn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 22px #1a2b5018;border-color:#b8c4dc}
+.openbtn.primary{color:var(--brand);border-color:color-mix(in srgb,var(--brand) 35%,var(--line));background:var(--soft-blue)}
+.openbtn.primary.ready{background:var(--brand);color:#fff;border-color:var(--brand);font-size:15px;box-shadow:0 8px 24px #3355d652,0 0 0 4px #3355d614;animation:rr-pulse 2.2s ease-in-out infinite}
+.openbtn.primary.ready:hover{transform:translateY(-2px);box-shadow:0 12px 28px #3355d665,0 0 0 5px #3355d61a}
+.openbtn.finish{color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,var(--line));background:var(--soft-green);animation:none}
+.openbtn.finish:hover{background:var(--green);color:#fff;border-color:var(--green);box-shadow:0 8px 22px #20865c45}
+.openbtn:disabled{color:var(--muted);border-color:#dce1eb;background:#f6f8fc;cursor:not-allowed;opacity:.85;box-shadow:none;animation:none;transform:none}
+.answersrow{margin:20px 0 0;display:flex;justify-content:center}
+.answersbtn{border:2px solid var(--green);border-radius:14px;padding:12px 24px;font-weight:800;font-size:14px;color:var(--green);background:var(--soft-green);font-family:var(--mono);letter-spacing:.04em;cursor:pointer;transition:.18s}
+.answersbtn:hover{background:var(--green);color:#fff;box-shadow:0 6px 20px #20865c40}
 @keyframes rr-pulse{0%,100%{box-shadow:0 6px 20px #3355d659,0 0 0 4px #3355d61a}50%{box-shadow:0 6px 20px #3355d659,0 0 0 8px #3355d60d}}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;align-items:start}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 3px 14px #00000018;transition:.18s}
-.card.sel{border-color:var(--accent);box-shadow:0 10px 26px #00000026;background:var(--soft-amber)}
-.card-main{width:100%;text-align:left;border:0;background:linear-gradient(180deg,var(--soft) 0,var(--card) 120px);padding:20px;cursor:pointer;display:block;color:inherit}
-.card-main:hover{background:linear-gradient(180deg,var(--soft) 0,var(--card) 150px)}
-.strip{height:6px;background:var(--accent)}
-.rolebadge{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:14px;background:var(--accent);color:var(--bg);font-size:24px;font-weight:900;line-height:1;box-shadow:0 5px 14px #00000030}
-.chip{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--accent);background:var(--card);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));padding:6px 10px;border-radius:7px;text-transform:uppercase}
-.card h3{font-size:22px;margin:12px 0 3px;color:var(--ink);font-family:var(--mono);font-weight:800}
-.play{margin:0;font-size:13px;font-weight:600;color:var(--muted);line-height:1.5}
-.arrow{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:11px;background:var(--accent);color:#fff;font-size:14px;font-weight:800;padding:12px 14px;box-shadow:0 5px 14px #00000026;transition:.18s}
-.card:hover .arrow{transform:translateY(-1px);box-shadow:0 8px 18px #00000033}
-.arrow.on{background:var(--card);color:var(--accent);border:2px solid var(--accent);box-shadow:0 0 0 2px var(--soft-amber)}
+.grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch}
+@media(min-width:720px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1024px){.grid{grid-template-columns:repeat(3,1fr);gap:18px}}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 4px 16px #1a2b5010;transition:transform .18s,box-shadow .18s,border-color .18s}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #1a2b5018}
+.card.sel{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 14px 32px color-mix(in srgb,var(--accent) 22%,#00000000),0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.card-main{flex:1;width:100%;text-align:left;border:0;background:linear-gradient(165deg,var(--soft) 0%,var(--card) 55%);padding:20px 20px 18px;cursor:pointer;display:flex;flex-direction:column;color:inherit;min-height:240px}
+.card:not(.sel) .card-main:hover{background:linear-gradient(165deg,var(--soft) 0%,#fafbfe 100%)}
+.card.sel .card-main{background:linear-gradient(165deg,var(--soft) 0%,var(--card) 70%)}
+.strip{height:5px;background:var(--accent);flex-shrink:0}
+.rolebadge{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:12px;background:var(--accent);color:#fff;font-size:22px;font-weight:800;line-height:1;box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 45%,#00000000)}
+.chip{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));padding:6px 10px;border-radius:8px;text-transform:uppercase;line-height:1.3;flex:1;min-width:0}
+.cardhead{align-items:flex-start}
+.readmark{margin-left:auto;flex-shrink:0}
+.card h3{font-size:clamp(20px,2.2vw,22px);margin:14px 0 6px;color:var(--ink);font-family:var(--mono);font-weight:800;line-height:1.2}
+.play{margin:0 0 16px;font-size:13px;font-weight:500;color:var(--muted);line-height:1.55;flex:1}
+.arrow{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;background:var(--accent);color:#fff;font-size:13px;font-weight:800;padding:12px 14px;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,#00000000);transition:.18s;line-height:1.35;text-align:center}
+.card:hover .arrow:not(.on){transform:translateY(-1px)}
+.arrow.on{background:var(--card);color:var(--accent);border:2px solid var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
 .linkbtn{border:0;background:transparent;color:var(--brand);font-weight:700;font-size:13px;cursor:pointer;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
 .notice{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--muted);font-size:13px;line-height:1.7;margin-top:14px}
 .cf-overlay{position:fixed;inset:0;background:#0d1729b8;display:flex;align-items:center;justify-content:center;padding:18px;z-index:60;backdrop-filter:blur(2px)}
@@ -704,15 +783,19 @@ th{background:#eef2ff;color:var(--brand);font-size:12px}
   .step-num{width:20px;height:20px;flex:0 0 20px;font-size:10px}
   .step-line{min-width:6px}
   .round-step{margin:14px 0 20px}
-  .docbar{margin:12px 0 0}
+  .docbar{margin:12px 0 0;gap:10px}
+  .homebtn{padding:9px 14px;font-size:12px}
   .rr-top{gap:12px;margin-bottom:18px}
   .rr h1{font-size:24px;line-height:1.3}
   .rr-kicker{font-size:10px}
   .langbar button{padding:6px 11px;font-size:12px}
-  .sectionhead{align-items:flex-start;margin-bottom:12px}
+  .sectionhead{padding:14px 16px;margin-bottom:16px}
   .sectionhead h2{font-size:16px;line-height:1.4}
-  .grid{grid-template-columns:1fr;gap:12px}
-  .card-main{padding:16px}
+  .sectionsub{font-size:12px}
+  .grid{gap:12px}
+  .card-main{padding:16px;min-height:220px}
+  .openrow{margin-top:20px}
+  .openrow-bar.openrow-bar--split{flex-direction:column;max-width:420px}
   .card h3{font-size:20px;margin:10px 0 3px}
   .play{font-size:12px}
   .arrow{margin-top:12px;font-size:13px;padding:11px 12px}
@@ -883,7 +966,6 @@ function Modal({ round, role, lang, onClose, onLang }) {
           </div>
           <div className="docmeta">
             <span>Document No.: RR-{String(round.id).padStart(2, "0")}</span>
-            <span>Effective Communication for Quality Team · MindDojo</span>
           </div>
         </div>
         <div className="mbody">
@@ -894,7 +976,6 @@ function Modal({ round, role, lang, onClose, onLang }) {
           )}
         </div>
         <div className="mfoot">
-          <span>Effective Communication for Quality Team · MindDojo</span>
           <span>{lang === "th" ? "เปลี่ยนภาษาได้ที่มุมซ้ายบน" : "Switch language at the top left"}</span>
         </div>
       </div>
@@ -902,57 +983,938 @@ function Modal({ round, role, lang, onClose, onLang }) {
   );
 }
 
-export default function RoundRoleViewer() {
-  const [lang, setLang] = useState("th");
-  const [roundId, setRoundId] = useState(() => {
-    try {
-      const u = Math.max(1, Number(localStorage.getItem("rr-unlocked")) || 1);
-      const r = Number(localStorage.getItem("rr-round")) || 1;
-      return Math.min(Math.max(1, r), u, ROUNDS.length);
-    } catch { return 1; }
-  });
-  const [selectedRole, setSelectedRole] = useState(null);
+
+/* ================================================================== *
+ * HOME — หน้าแรก (เดิม Home.jsx)
+ * ================================================================== */
+function makeHome() {
+const CSS = `
+@import url("${RR_FONTS_HREF}");
+${RR_THEME_ROOT}
+.home{font-family:${RR_PROMPT_STACK};color:var(--ink);min-height:100vh;padding:36px 20px 56px;background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 38%,#e9f7f0 100%);position:relative;overflow:hidden}
+.home::before,.home::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none}
+.home::before{width:320px;height:320px;top:-120px;right:-80px;background:radial-gradient(circle,#3355d615,transparent 70%)}
+.home::after{width:380px;height:380px;bottom:-160px;left:-120px;background:radial-gradient(circle,#20865c15,transparent 70%)}
+.home-wrap{max-width:880px;margin:0 auto;position:relative}
+.home-top{display:flex;justify-content:flex-end;margin-bottom:8px}
+.home-lang{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.home-lang button{border:0;background:transparent;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer}
+.home-lang button.on{background:var(--brand);color:#fff}
+.home-hero{text-align:center;margin:18px 0 32px}
+.home-act{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:var(--green);border-radius:99px;padding:7px 16px;margin-bottom:18px}
+.home-act::before{content:"●";font-size:8px}
+.home-kicker{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--brand);margin-bottom:10px}
+.home h1{font-size:clamp(30px,5vw,46px);line-height:1.2;margin:0 0 14px;letter-spacing:-.02em}
+.home-sub{font-size:16px;color:var(--muted);line-height:1.7;margin:0 auto;max-width:620px}
+.home-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.hcard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 6px 24px #1a2b500d;transition:.2s;display:flex;flex-direction:column;overflow:hidden}
+.hcard::before{content:"";position:absolute;top:0;left:0;right:0;height:5px;background:var(--accent)}
+.hcard:hover{transform:translateY(-4px);box-shadow:0 16px 36px #1a2b5020;border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.hcard-top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.hicon{width:54px;height:54px;flex:0 0 54px;border-radius:15px;display:grid;place-items:center;font-size:26px;background:var(--soft);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line))}
+.hnum{font-family:var(--mono);font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.hcard h2{margin:3px 0 0;font-size:20px;line-height:1.3}
+.hdesc{margin:0 0 18px;font-size:13px;color:var(--muted);line-height:1.7;flex:1}
+.htags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.htag{font-size:11px;font-weight:700;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.hgo{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:800;font-family:var(--mono);color:#fff;background:var(--accent);cursor:pointer;transition:.15s;width:100%}
+.hgo:hover{filter:brightness(1.08);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.hfoot{text-align:center;margin-top:30px;font-size:11px;color:var(--muted);font-family:var(--mono)}
+@media(max-width:640px){.home{padding:22px 14px 40px}.home-cards{grid-template-columns:1fr}.hcard{padding:20px}.home h1{font-size:28px}}
+`;
+
+const A1 = {
+  icon: "💬",
+  num: { th: "01 · 4 รอบ", en: "01 · 4 rounds" },
+  th: {
+    title: "อ่านคน แล้วตอบใจเย็น",
+    desc: "4 สถานการณ์จริงจากโรงงานและสำนักงานใหญ่ เลือกรอบ เลือกบทของคุณ เปิดเอกสารลับอ่านคนเดียว แล้วดูเฉลยหลังครบทั้ง 4 รอบ",
+    tags: ["เลือกบท A/B/C", "เอกสารลับ", "เฉลย 4 รอบ"],
+    cta: "เริ่ม กิจกรรมที่ 1 →",
+  },
+  en: {
+    title: "Read the person. Reply calmly.",
+    desc: "Four real cases from the plant and head office. Pick a round, choose your role, read your confidential brief, then reveal the model answers after all four rounds.",
+    tags: ["Pick A/B/C", "Confidential", "4-round answers"],
+    cta: "Start activity 1 →",
+  },
+};
+
+const A2 = {
+  icon: "🎨",
+  num: { th: "02 · การ์ด A–D", en: "02 · Cards A–D" },
+  th: {
+    title: "วาดตามคำบรรยาย",
+    desc: "การ์ดภาพ 4 ใบ คว่ำหน้าลง ให้คู่หันหลังให้กัน ฝ่ายหนึ่งอธิบายรูปร่างโดยไม่บอกว่าคืออะไร อีกฝ่ายวาดตาม รอบ A ห้ามพูด รอบ B ถามได้",
+    tags: ["การ์ด A–D", "หันหลังให้กัน", "2 รอบ"],
+    cta: "เริ่ม กิจกรรมที่ 2 →",
+  },
+  en: {
+    title: "Back-to-back drawing",
+    desc: "Four face-down picture cards. Sit back to back: one describes the shape without naming it, the other draws. Round A — no questions. Round B — ask anything.",
+    tags: ["4 cards", "Back-to-back", "2 rounds"],
+    cta: "Start activity 2 →",
+  },
+};
+
+function Card({ data, lang, onClick, accent, soft }) {
+  const t = data[lang];
+  return (
+    <div className="hcard" style={{ "--accent": accent, "--soft": soft }}>
+      <div className="hcard-top">
+        <div className="hicon">{data.icon}</div>
+        <div>
+          <div className="hnum">{data.num[lang] || data.num.en}</div>
+          <h2>{t.title}</h2>
+        </div>
+      </div>
+      <p className="hdesc">{t.desc}</p>
+      <div className="htags">{t.tags.map((x) => <span className="htag" key={x}>{x}</span>)}</div>
+      <button className="hgo" onClick={onClick}>{t.cta}</button>
+    </div>
+  );
+}
+
+function Home({ onStart, onStart2, lang, onLang }) {
+  usePromptFonts();
+
+  const heroTitle = lang === "th" ? "ฝึกอ่านคน แล้วตอบอย่างใจเย็น" : "Read the person. Reply calmly.";
+  const heroSub = lang === "th"
+    ? "สองชุดสั้น ๆ เพื่อฝึกการสังเกตคนและการสื่อสาร เลือกชุดที่เหมาะกับคุณแล้วเริ่มได้เลย"
+    : "Two short activities to practise reading people and communicating. Pick the one that fits and begin.";
+
+  return (
+    <div className="home">
+      <style>{CSS}</style>
+      <div className="home-wrap">
+        <div className="home-top">
+          <div className="home-lang" role="group" aria-label="Language">
+            <button className={lang === "th" ? "on" : ""} onClick={() => onLang("th")}>ไทย</button>
+            <button className={lang === "en" ? "on" : ""} onClick={() => onLang("en")}>EN</button>
+          </div>
+        </div>
+
+        <div className="home-hero">
+          <h1>{heroTitle}</h1>
+          <p className="home-sub">{heroSub}</p>
+        </div>
+
+        <div className="home-cards">
+          <Card data={A1} lang={lang} onClick={onStart} accent="var(--brand)" soft="var(--soft-blue)" />
+          <Card data={A2} lang={lang} onClick={onStart2} accent="var(--green)" soft="var(--soft-green)" />
+        </div>
+
+      </div>
+    </div>
+  );
+}
+  return Home;
+}
+export const Home = makeHome();
+
+/* ================================================================== *
+ * ACTIVITY 2 — Back-to-back drawing (เดิม Activity2.jsx)
+ * ================================================================== */
+function makeActivity2() {
+/* ------------------------------------------------------------------ *
+ * Activity2.jsx
+ * activitiesที่ 2 · Back-to-back drawing cards A–D
+ * เนื้อหาครบจาก "★ 6 · Back-to-back drawing cards A–D, separate handout,
+ * face down (4 pp).pptx" — ข้อความทุกตัวอักษร + รูป Picture A–D
+ * ที่ recreate จาก shape/vector ในสไลด์ (SVG ตามพิกัด EMU เดิม)
+ * ------------------------------------------------------------------ */
+
+const FOOTER = "Designed by Thepparith (Teejay) Senamngern · 3 Dec 2026";
+
+const T = (th, en) => ({ th, en });
+const L = (v, lang) => (v && typeof v === "object" && !Array.isArray(v) ? v[lang] ?? v.en ?? "" : v ?? "");
+
+/* คำแนะนำบนการ์ดทุกใบ (จากสไลด์ 1–4 ทุกหน้า) */
+const CARD_TEXT = {
+  rule1: T("🚫 ห้ามให้คู่เห็นภาพ", "🚫 Don't show your partner"),
+  rule2: T("🗣 อธิบายรูปร่าง — ห้ามบอกว่าเหมือนอะไร", "🗣 Describe it — don't say what it looks like"),
+  round: T(
+    "รอบ A: คู่ห้ามพูด · รอบ B: คู่ถามได้ทุกอย่าง · แล้วคว่ำแผ่นนี้ไว้",
+    "Round A: your partner may not speak. Round B: your partner may ask anything. Then turn the sheet over.",
+  ),
+};
+
+/* รูป A–D — shape จากสไลด์ (พิกัด EMU เดิม) */
+const PICKS = [
+  {
+    id: "A",
+    img: "https://axaasphuaaadzjoffznj.supabase.co/storage/v1/object/public/images/Picture%20A%20.png",
+    title: T("ภาพ A — ดูได้คนเดียว", "Picture A — for your eyes only"),
+    shapes: [
+      { t: "rect", x: 777240, y: 2618892, w: 6007607, h: 6007607 },
+      { t: "ellipse", x: 3781044, y: 2618892, w: 3003803, h: 3003803 },
+      { t: "ellipse", x: 5072679, y: 3910528, w: 420532, h: 420532 },
+      { t: "triangle", x: 3781044, y: 5622696, w: 3003803, h: 3003803 },
+      { t: "line", x: 3781044, y: 2618892, w: 0, h: 6007608 },
+      { t: "line", x: 3781044, y: 5622696, w: 3003804, h: 0 },
+      { t: "line", x: 777240, y: 2618892, w: 3003804, h: 6007608 },
+      { t: "line", x: 777240, y: 2618892, w: 3003804, h: 6007608, flipH: true },
+    ],
+  },
+  {
+    id: "B",
+    img: "https://axaasphuaaadzjoffznj.supabase.co/storage/v1/object/public/images/Picture%20B.png",
+    title: T("ภาพ B — ดูได้คนเดียว", "Picture B — for your eyes only"),
+    shapes: [
+      { t: "rect", x: 1116099, y: 7318570, w: 1615117, h: 1615117 },
+      { t: "rect", x: 2731217, y: 7318570, w: 1615117, h: 1615117 },
+      { t: "rect", x: 4346335, y: 7318570, w: 1615117, h: 1615117 },
+      { t: "rect", x: 2731217, y: 5703452, w: 1615117, h: 1615117 },
+      { t: "rect", x: 4346335, y: 5703452, w: 1615117, h: 1615117 },
+      { t: "rect", x: 4346335, y: 4088334, w: 1615117, h: 1615117 },
+      { t: "rect", x: 5153894, y: 2311704, w: 1292094, h: 807558 },
+      { t: "ellipse", x: 1277611, y: 6026475, w: 1292094, h: 1292094 },
+      { t: "line", x: 1116099, y: 4088334, w: 4845354, h: 4845354, flipV: true },
+      { t: "line", x: 5153894, y: 2311704, w: 0, h: 1776630, flipV: true },
+    ],
+  },
+  {
+    id: "C",
+    img: "https://axaasphuaaadzjoffznj.supabase.co/storage/v1/object/public/images/Picture%20C.png",
+    title: T("ภาพ C — ดูได้คนเดียว", "Picture C — for your eyes only"),
+    shapes: [
+      { t: "rect", x: 777240, y: 2795586, w: 1413554, h: 3533887 },
+      { t: "diamond", x: 777240, y: 6329473, w: 1413554, h: 2120332 },
+      { t: "ellipse", x: 5371293, y: 3148975, w: 1413554, h: 1413554 },
+      { t: "rect", x: 3604349, y: 3855752, w: 706777, h: 706777 },
+      { t: "merge", x: 3250960, y: 4562530, w: 1413554, h: 1130843 },
+      { t: "line", x: 2190794, y: 4562530, w: 4594053, h: 0 },
+      { t: "line", x: 1484017, y: 4562530, w: 5300830, h: 3887276, flipV: true },
+    ],
+  },
+  {
+    id: "D",
+    img: "https://axaasphuaaadzjoffznj.supabase.co/storage/v1/object/public/images/Picture%20D.png",
+    title: T("ภาพ D — ดูได้คนเดียว", "Picture D — for your eyes only"),
+    shapes: [
+      { t: "rect", x: 777240, y: 3926430, w: 4240664, h: 4240664 },
+      { t: "ellipse", x: 777240, y: 3926430, w: 4240664, h: 4240664 },
+      { t: "diamond", x: 777240, y: 3926430, w: 4240664, h: 4240664 },
+      { t: "rect", x: 5936715, y: 5198629, w: 848132, h: 848132 },
+      { t: "ellipse", x: 777240, y: 3078297, w: 848132, h: 848132 },
+      { t: "ellipse", x: 4169771, y: 3078297, w: 848132, h: 848132 },
+      { t: "line", x: 777240, y: 6046762, w: 6007607, h: 0 },
+    ],
+  },
+];
+
+const C = "#1C1D23";
+
+function Shape({ s }) {
+  const common = { fill: C, stroke: C, strokeWidth: 18000 };
+  if (s.t === "rect") return <rect x={s.x} y={s.y} width={s.w} height={s.h} {...common} />;
+  if (s.t === "ellipse") return <ellipse cx={s.x + s.w / 2} cy={s.y + s.h / 2} rx={s.w / 2} ry={s.h / 2} {...common} />;
+  if (s.t === "triangle")
+    return <polygon points={`${s.x + s.w / 2},${s.y} ${s.x},${s.y + s.h} ${s.x + s.w},${s.y + s.h}`} {...common} />;
+  if (s.t === "diamond")
+    return <polygon points={`${s.x + s.w / 2},${s.y} ${s.x + s.w},${s.y + s.h / 2} ${s.x + s.w / 2},${s.y + s.h} ${s.x},${s.y + s.h / 2}`} {...common} />;
+  if (s.t === "merge")
+    return <polygon points={`${s.x},${s.y} ${s.x + s.w},${s.y} ${s.x + s.w},${s.y + s.h * 0.55} ${s.x + s.w / 2},${s.y + s.h} ${s.x},${s.y + s.h * 0.55}`} {...common} />;
+  if (s.t === "line") {
+    const x1 = s.flipH ? s.x + s.w : s.x;
+    const y1 = s.flipV ? s.y + s.h : s.y;
+    const x2 = s.flipH ? s.x : s.x + s.w;
+    const y2 = s.flipV ? s.y : s.y + s.h;
+    return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={C} strokeWidth={30000} />;
+  }
+  return null;
+}
+
+const CSS = `
+@import url("${RR_FONTS_HREF}");
+${RR_THEME_ROOT}
+.a2{font-family:${RR_PROMPT_STACK};color:var(--ink);background:var(--bg);min-height:100vh;padding:28px 18px 60px}
+.a2-wrap{max-width:1080px;margin:0 auto}
+.a2bar{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin:0 0 18px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px #1a2b500c}
+.a2bar-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.a2bar-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:100%;padding-top:12px;border-top:1px solid var(--line)}
+.a2bar .langbar{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px;flex-shrink:0}
+.a2bar .langbar button{border:0;background:transparent;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer;font-family:var(--mono)}
+.a2bar .langbar button.on{background:var(--brand);color:#fff}
+.a2act{font-family:var(--mono);font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:var(--green);border-radius:99px;padding:6px 12px;line-height:1.2}
+.a2title{margin:0;font-size:clamp(17px,4vw,22px);font-family:var(--mono);font-weight:800;line-height:1.35;color:var(--ink)}
+.a2sub{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.7}
+.a2grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.a2pager{display:flex;justify-content:center;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.a2dot{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--muted);font-family:var(--mono);font-weight:900;font-size:14px;cursor:pointer;transition:.15s}
+.a2dot:hover{border-color:var(--brand)}
+.a2dot.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 4px 14px #3355d640}
+.a2nav{display:flex;align-items:center;justify-content:center;gap:16px;margin:16px 0 0;flex-wrap:wrap}
+.a2prev,.a2next{border:1px solid var(--line);background:var(--card);color:var(--brand);border-radius:99px;padding:9px 18px;font-size:13px;font-weight:800;font-family:var(--mono);cursor:pointer}
+.a2prev:hover:not(:disabled),.a2next:hover:not(:disabled){background:var(--soft-blue)}
+.a2prev:disabled,.a2next:disabled{opacity:.4;cursor:not-allowed}
+.a2count{font-family:var(--mono);font-size:13px;font-weight:800;color:var(--muted)}
+.a2card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 18px #1a2b500d}
+.a2card-head{background:#1C1D23;color:#F7D648;padding:12px 16px;font-family:var(--mono);font-size:13px;font-weight:800;letter-spacing:.04em}
+.a2card-head small{display:block;color:#BFBFBF;font-size:11px;font-weight:500;margin-top:3px}
+.a2rules{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px}
+.a2rule{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:11px;font-weight:800;color:var(--ink);background:var(--soft-blue)}
+.a2rule span{display:block;font-weight:500;color:var(--muted);font-size:10px;margin-top:3px}
+.a2round{margin:0 14px 12px;font-size:11px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:10px}
+.a2round b{color:var(--brand)}
+.a2face{position:relative;margin:0 auto 14px;width:calc(100% - 28px);max-width:340px;border:1px solid #9A9A9A;border-radius:10px;background:#fff;display:block;overflow:hidden;cursor:pointer}
+.a2face img{width:100%;height:auto;display:block;background:#fff}
+.a2cover{position:absolute;inset:0;background:#1C1D23;color:#F7D648;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;cursor:pointer}
+.a2cover .big{font-family:var(--mono);font-size:28px;font-weight:900;letter-spacing:.1em}
+.a2cover .small{font-size:12px;color:#BFBFBF;line-height:1.6}
+.a2cover:hover{background:#262833}
+.a2foot{margin-top:20px;font-size:10px;color:var(--muted);font-family:var(--mono);text-align:center}
+.a2home{display:flex;align-items:center}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--brand);background:var(--brand);color:#fff;border-radius:12px;padding:10px 18px;font-size:13px;font-weight:800;font-family:var(--mono);letter-spacing:.02em;cursor:pointer;box-shadow:0 4px 16px #3355d64a;transition:transform .16s,box-shadow .16s,background .16s;flex-shrink:0}
+.homebtn:hover{background:#2a48c4;border-color:#2a48c4;transform:translateY(-1px);box-shadow:0 8px 22px #3355d65c}
+.homebtn:active{transform:translateY(0);box-shadow:0 3px 10px #3355d642}
+@media(max-width:640px){
+  .a2{padding:12px 10px 30px}
+  .a2bar{margin-bottom:12px;padding:12px 14px;gap:12px}
+  .a2bar-meta{padding-top:10px;gap:6px}
+  .a2title{font-size:16px}
+  .a2bar .homebtn{padding:9px 14px;font-size:12px}
+  .a2sub{margin-bottom:14px;font-size:12px;line-height:1.55}
+  .a2card{padding:0}
+  .a2card-head{padding:9px 12px;font-size:12px}
+  .a2rules{grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px}
+  .a2rule{font-size:10px;padding:6px 8px}
+  .a2rule span{font-size:9px;margin-top:2px}
+  .a2round{margin:0 10px 8px;font-size:10px;line-height:1.45;padding-top:6px}
+  .a2face{max-width:min(88vw,300px);width:calc(100% - 20px);margin-bottom:10px}
+  .a2cover .big{font-size:22px}
+  .a2cover .small{font-size:10px}
+  .a2pager{margin-bottom:10px}
+  .a2dot{width:32px;height:32px;font-size:12px}
+  .a2nav{margin-top:10px}
+  .a2prev,.a2next{padding:7px 12px;font-size:11px}
+  .a2foot{margin-top:14px}
+}
+`;
+
+function Activity2({ lang, onLang, onHome }) {
+  const [index, setIndex] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  usePromptFonts();
+
+  return (
+    <div className="a2">
+      <style>{CSS}</style>
+      <div className="a2-wrap">
+        <div className="a2bar">
+          <div className="a2bar-row">
+            <button type="button" className="homebtn" onClick={onHome}>
+              {lang === "th" ? "← หน้าแรก" : "← Home"}
+            </button>
+            <div className="langbar" role="group" aria-label="Language">
+              <button type="button" className={lang === "th" ? "on" : ""} onClick={() => onLang("th")}>ไทย</button>
+              <button type="button" className={lang === "en" ? "on" : ""} onClick={() => onLang("en")}>EN</button>
+            </div>
+          </div>
+          <div className="a2bar-meta">
+            <span className="a2act">{lang === "th" ? "กิจกรรมที่ 2" : "Activity 2"}</span>
+            <h1 className="a2title">{lang === "th" ? "วาดตามคำบรรยาย · การ์ด A–D" : "Back-to-back drawing · Cards A–D"}</h1>
+          </div>
+        </div>
+
+        <p className="a2sub">
+          {lang === "th"
+            ? "แจกการ์ดโดยคว่ำหน้าลง ให้คู่หันหลังให้กัน ฝ่ายหนึ่งดูภาพแล้วอธิบายรูปร่างโดยไม่บอกว่ามันคืออะไร อีกฝ่ายวาดตามที่ได้ยิน รอบ A คู่ห้ามพูด รอบ B คู่ถามได้ทุกอย่าง แล้วคว่ำแผ่นนี้ไว้"
+            : "Hand the cards out face down. Sit back to back. One partner sees the picture and describes its shape without saying what it looks like; the other draws. Round A: partner may not speak. Round B: partner may ask anything. Then turn the sheet over."}
+        </p>
+
+        <div className="a2pager">
+          {PICKS.map((p, i) => (
+            <button
+              key={p.id}
+              className={`a2dot${i === index ? " on" : ""}`}
+              onClick={() => { setIndex(i); setRevealed(false); }}
+              aria-label={`Picture ${p.id}`}
+            >
+              {p.id}
+            </button>
+          ))}
+        </div>
+
+        {(() => {
+          const p = PICKS[index];
+          return (
+            <div className="a2card" key={p.id}>
+              <div className="a2card-head">{L(p.title, lang)}</div>
+              <div className="a2rules">
+                <div className="a2rule">{L(CARD_TEXT.rule1, lang)}</div>
+                <div className="a2rule">{L(CARD_TEXT.rule2, lang)}</div>
+              </div>
+              <div className="a2round"><b>{lang === "th" ? "รอบ A / B:" : "Round A / B:"}</b> {L(CARD_TEXT.round, lang)}</div>
+              <div className="a2face" onClick={() => setRevealed((v) => !v)}>
+                <img src={p.img} alt={`Picture ${p.id}`} />
+                {!revealed && (
+                  <div className="a2cover">
+                    <div className="big">{lang === "th" ? "คว่ำอยู่" : "FACE DOWN"}</div>
+                    <div className="small">{lang === "th" ? "กดเพื่อเปิดดูภาพ (ดูได้คนเดียว ห้ามให้คู่เห็น)" : "Tap to reveal — for your eyes only. Don't show your partner."}</div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        <div className="a2nav">
+          <button className="a2prev" disabled={index === 0} onClick={() => { setIndex(index - 1); setRevealed(false); }}>
+            {lang === "th" ? "← รูปก่อนหน้า" : "← Previous"}
+          </button>
+          <span className="a2count">{index + 1} / {PICKS.length}</span>
+          <button className="a2next" disabled={index === PICKS.length - 1} onClick={() => { setIndex(index + 1); setRevealed(false); }}>
+            {lang === "th" ? "รูปถัดไป →" : "Next →"}
+          </button>
+        </div>
+
+        <div className="a2foot">{FOOTER}</div>
+      </div>
+    </div>
+  );
+}
+  return Activity2;
+}
+export const Activity2 = makeActivity2();
+
+/* ================================================================== *
+ * ANSWERS — เฉลย activitiesที่ 1 (เดิม Answers.jsx)
+ * ================================================================== */
+function makeAnswers() {
+/* ------------------------------------------------------------------ *
+ * Answers.jsx
+ * เนื้อหาเฉลยทั้งหมดจาก "★ 4 · Model answers, EN front TH back (18 pp).pptx"
+ * ครบทุกตัวอักษร 18 สไลด์ (EN สไลด์คี่ / TH สไลด์คู่)
+ * ------------------------------------------------------------------ */
+
+const b = (en, th) => ({ en, th });
+const L = (v, lang) => (Array.isArray(v) ? v : v?.[lang] ?? v?.en ?? "");
+
+/* ---------- กลุ่ม A: เมื่ออีกฝ่ายค้านแรง ๆ (ข้อ 1–10) ---------- */
+const PUSHBACK = [
+  {
+    n: 1,
+    role: b("Production Manager · Factory", "ผู้จัดการฝ่ายผลิต · โรงงาน"),
+    hear: b("Fourteen checks a shift already. Output down 4%. The director asks about output every morning.", "เช็กอยู่แล้วกะละ 14 รายการ ยอดตก 4% ผู้อำนวยการถามเรื่องยอดทุกเช้า"),
+    see: b("Tired and under pressure; feels Quality adds work and never sees his side. Protects: output, and his name with the director.", "เหนื่อยและถูกกดดัน รู้สึกว่า Quality เพิ่มงานโดยไม่เห็นมุมของเขา ปกป้อง: ยอดผลิต และภาพของตัวเองต่อผู้อำนวยการ"),
+    heard: b("Fourteen checks and output down four per cent — that's a lot to carry, and I've just added to it.", "เช็กกะละ 14 รายการ แถมยอดตก 4% เป็นภาระที่หนักมาก แล้วเรายังมาเพิ่มให้อีก"),
+    check: b("So the real worry is anything that takes time from the line while the director is watching output — have I got that right?", "แปลว่าสิ่งที่ห่วงจริง ๆ คืออะไรก็ตามที่กินเวลาของไลน์ ในช่วงที่ผู้อำนวยการจับตาดูยอดอยู่ เข้าใจถูกไหม"),
+    ask: b("Which of the fourteen checks gives you the least value? Walk me through a shift — where does the time go?", "ใน 14 รายการนั้น อันไหนที่ได้ประโยชน์น้อยที่สุด ช่วยเล่าให้ฟังหน่อยว่าในหนึ่งกะ เวลาหมดไปกับอะไรบ้าง"),
+  },
+  {
+    n: 2,
+    role: b("Night-shift Supervisor · Factory", "หัวหน้ากะดึก · โรงงาน"),
+    hear: b("Two operators off sick, the gauge down at 3 a.m. Quality was not there. Only three people to run the procedure.", "คนป่วย 2 คน เกจเสียตอนตีสาม Quality ไม่ได้อยู่ด้วย มีคนแค่ 3 คนทำตามขั้นตอน"),
+    see: b("Angry and judged — blamed for a night nobody saw. Protects: his crew and his name.", "โกรธ และรู้สึกถูกตัดสิน ถูกโทษเรื่องคืนที่ไม่มีใครเห็น ปกป้อง: ลูกทีมและชื่อเสียงของตัวเอง"),
+    heard: b("You're right — I wasn't there at three, and two people down with a broken gauge is a hard night.", "จริงอย่างที่ว่า ตอนตีสามเราไม่ได้อยู่ และคนขาด 2 คนกับเกจเสีย เป็นคืนที่หนักมาก"),
+    check: b("So the procedure assumes a full crew and a working gauge — and last night you had neither. Is that it?", "แปลว่าขั้นตอนนี้เขียนไว้สำหรับคนครบและเกจใช้ได้ แต่เมื่อคืนไม่มีทั้งสองอย่าง ใช่ไหม"),
+    ask: b("What should the procedure look like on a night with three people? Could I come in for part of a night shift and see it?", "ถ้าคืนไหนมีคนแค่ 3 คน ขั้นตอนควรเป็นแบบไหน ขอมาอยู่ช่วงกะดึกสักคืนเพื่อดูของจริงได้ไหม"),
+  },
+  {
+    n: 3,
+    role: b("Key Account Manager · Head Office Sales", "ผู้จัดการลูกค้าองค์กร · ฝ่ายขาย สำนักงานใหญ่"),
+    hear: b("Biggest fleet customer. Three weeks of waiting. One more day and they may switch. Target and bonus at risk.", "ลูกค้า fleet รายใหญ่ที่สุด รอมา 3 สัปดาห์ อีกวันเดียวอาจเปลี่ยนเจ้า เป้าและโบนัสมีความเสี่ยง"),
+    see: b("Scared — and pushing hard because of it. Protects: the customer, his target and his team.", "กลัว และเพราะกลัวจึงกดดันหนัก ปกป้อง: ลูกค้า เป้า และทีมของเขา"),
+    heard: b("Three weeks is a long wait for your biggest customer, and I can hear how much is riding on this for you and your team.", "3 สัปดาห์เป็นเวลาที่นานมากสำหรับลูกค้ารายใหญ่ที่สุด และเข้าใจว่าเรื่องนี้มีผลกับคุณและทีมมาก"),
+    check: b("So what you need is to keep the customer — not necessarily every tyre released today. Is that right?", "แปลว่าสิ่งที่ต้องการจริง ๆ คือรักษาลูกค้าไว้ ไม่จำเป็นต้องปล่อยยางทุกเส้นวันนี้ ใช่ไหม"),
+    ask: b("What exactly did the customer ask for, and by when? If part of the order could go today, would that hold them?", "ลูกค้าขออะไร และต้องการภายในเมื่อไร ถ้าส่งบางส่วนได้วันนี้ จะพอรักษาลูกค้าไว้ได้ไหม"),
+  },
+  {
+    n: 4,
+    role: b("Purchasing Manager · Head Office", "ผู้จัดการฝ่ายจัดซื้อ · สำนักงานใหญ่"),
+    hear: b("Six months of negotiation. Cheapest in the region. Finance will question cost. He sees it as one bad batch.", "เจรจามา 6 เดือน ถูกที่สุดในภูมิภาค การเงินจะถามเรื่องต้นทุน เขามองว่าเป็นแค่ล็อตเดียว"),
+    see: b("Defensive — his work and judgement are being questioned. Protects: the deal, and his credibility with Finance.", "ตั้งการ์ด เพราะผลงานและการตัดสินใจของเขากำลังถูกตั้งคำถาม ปกป้อง: ดีลนี้ และความน่าเชื่อถือต่อฝ่ายการเงิน"),
+    heard: b("Six months to land the best price in the region is real work — I don't want to undo that.", "เจรจา 6 เดือนจนได้ราคาดีที่สุดในภูมิภาคเป็นงานที่หนักจริง ๆ เราไม่ได้อยากทำให้เสียของ"),
+    check: b("So you'd like to keep the supplier and deal with this batch on its own — not reopen the whole contract. Have I got that?", "แปลว่าอยากเก็บซัพพลายเออร์ไว้ แล้วจัดการล็อตนี้แยกเป็นเรื่องเดียว ไม่ต้องเปิดสัญญาใหม่ทั้งหมด เข้าใจถูกไหม"),
+    ask: b("What does the contract say about a batch that fails? Would they accept a joint check on the next two deliveries?", "ในสัญญาเขียนไว้ยังไงถ้าล็อตไม่ผ่าน และถ้าขอตรวจร่วมกันใน 2 ล็อตถัดไป ซัพพลายเออร์น่าจะยอมไหม"),
+  },
+  {
+    n: 5,
+    role: b("Maintenance Lead · Factory", "หัวหน้าซ่อมบำรุง · โรงงาน"),
+    hear: b("A year of asking for a new sensor. No budget approved. He links the drift to the sensor.", "ขอเปลี่ยนเซ็นเซอร์มาเป็นปี ไม่มีใครอนุมัติงบ เขาเชื่อว่าค่าหลุดมาจากเซ็นเซอร์"),
+    see: b("Frustrated and unheard — blamed for something he warned about. Protects: his team's name.", "หงุดหงิด และรู้สึกไม่มีใครฟัง ถูกโทษในเรื่องที่ตัวเองเตือนไว้แล้ว ปกป้อง: ชื่อเสียงของทีม"),
+    heard: b("You warned us a year ago and nothing happened. I'd be frustrated too.", "คุณเตือนไว้ตั้งแต่ปีที่แล้ว แต่ไม่มีอะไรเกิดขึ้น ถ้าเป็นเราก็คงหงุดหงิดเหมือนกัน"),
+    check: b("So you think the drift comes from the sensor, and the fix is the budget — not your team. Is that right?", "แปลว่าคุณคิดว่าค่าหลุดมาจากเซ็นเซอร์ และทางแก้คืองบประมาณ ไม่ใช่ที่ทีมคุณ ใช่ไหม"),
+    ask: b("Do you still have the data from when you raised it? If we put your data and our drift data together, would you take it to the budget meeting with me?", "ยังมีข้อมูลตอนที่แจ้งไว้ไหม ถ้าเอาข้อมูลของคุณกับข้อมูลค่าหลุดของเรารวมกัน จะไปเสนอในที่ประชุมงบด้วยกันไหม"),
+  },
+  {
+    n: 6,
+    role: b("Warehouse Supervisor · Logistics", "หัวหน้าคลังสินค้า · โลจิสติกส์"),
+    hear: b("No space. 400 tyres to separate. Overtime all week. Never asked how the warehouse works.", "ไม่มีที่ ยาง 400 เส้นต้องแยก ทำ OT ทั้งสัปดาห์ ไม่เคยถูกถามว่าคลังทำงานยังไง"),
+    see: b("Overloaded and unheard. Protects: his team's time — and he wants to be asked, not told.", "งานล้นมือ และรู้สึกไม่มีใครฟัง ปกป้อง: เวลาของทีม และอยากได้รับการถาม ไม่ใช่ถูกสั่ง"),
+    heard: b("A full warehouse, a week of overtime — and here's Quality with another rule. It's fair to be annoyed.", "คลังเต็ม ทำ OT มาทั้งสัปดาห์ แล้ว Quality ยังมีกฎเพิ่มมาอีก หงุดหงิดก็สมเหตุสมผล"),
+    check: b("So the problem isn't the quarantine itself — it's where, and who does the moving. Is that it?", "แปลว่าปัญหาไม่ใช่การกักของ แต่อยู่ที่จะเาไว้ตรงไหน และใครเป็นคนขนย้าย ใช่ไหม"),
+    ask: b("You know the floor best — if you had to, where would you put them? What help would make it possible?", "คุณรู้จักพื้นที่ดีที่สุด ถ้าต้องหาที่จริง ๆ จะวางไว้ตรงไหน และต้องมีอะไรช่วยถึงจะทำได้"),
+  },
+  {
+    n: 7,
+    role: b("Senior Process Engineer · Factory", "วิศวกรกระบวนการอาวุโส · โรงงาน"),
+    hear: b("Twelve years of experience. One week of data. He says the variation is normal for the compound.", "ประสบการณ์ 12 ปี ข้อมูลแค่สัปดาห์เดียว เขาบอกว่าความแปรปรวนนี้ปกติสำหรับคอมปาวด์"),
+    see: b("Proud, a little insulted — his expertise questioned by someone less senior. Protects: his standing as the expert.", "ภูมิใจในงาน และรู้สึกถูกบลหลู่เล็กน้อย เพราะคนที่อาวุโสน้อยกว่ามาตั้งคำถาม ปกป้อง: สถานะผู้เชี่ยวชาญ"),
+    heard: b("Twelve years on this process — you know it far better than I do, and one week of data is thin. Fair point.", "12 ปีกับกระบวนการนี้ คุณรู้จักมันดีกว่าเรามาก และข้อมูลสัปดาห์เดียวก็ยังน้อยจริง ยอมรับ"),
+    check: b("So for you this is normal variation for the compound, not a process problem — is that right?", "แปลว่าในมุมคุณ นี่คือความแปรปรวนปกติของคอมปาวด์ ไม่ใช่ปัญหาของกระบวนการ ใช่ไหม"),
+    ask: b("What would you expect to see if it were a real problem? How much data would convince you, either way?", "ถ้าเป็นปัญหาจริง คุณคาดว่าจะเห็นอะไร และต้องมีข้อมูลแค่ไหนถึงจะพอตัดสินได้ ไม่ว่าทางไหน"),
+  },
+  {
+    n: 8,
+    role: b("Launch Manager · Head Office Marketing", "ผู้จัดการเปิดตัวสินค้า · ฝ่ายการตลาด สำนักงานใหญ่"),
+    hear: b("Date announced to dealers. CEO signed off. Two more weeks of testing. He won't take it to the board.", "แจ้งวันกับดีลเลอร์แล้ว CEO อนุมัติแล้ว ต้องทดสอบเพิ่ม 2 สัปดาห์ เขาไม่ยอมไปบอกบอร์ด"),
+    see: b("Cornered and embarrassed — a public promise is at risk. Protects: his word to the dealers, and his face with the board.", "จนมุมและเสียหน้า เพราะคำสัญญาที่ประกาศไปแล้วกำลังเสี่ยง ปกป้อง: คำพูดที่ให้ดีลเลอร์ไว้ และหน้าตาต่อบอร์ด"),
+    heard: b("A date the dealers and the CEO already have is very hard to move. I understand this is the last news you need.", "วันที่ดีลเลอร์กับ CEO รู้แล้วเป็นเรื่องที่เลื่อนยากมาก เข้าใจว่าข่าวนี้เป็นสิ่งสุดท้ายที่คุณอยากได้ยิน"),
+    check: b("So the date matters most — and you don't want to be the one going back to the board. Is that right?", "แปลว่าวันเปิดตัวสำคัญที่สุด และคุณไม่อยากเป็นคนกลับไปบอกบอร์ด ใช่ไหม"),
+    ask: b("Which part of the launch is fixed and which could move — every size, or the main sizes first? And if this goes to the board, what would help you most?", "ส่วนไหนของการเปิดตัวที่ขยับไม่ได้ และส่วนไหนพอขยับได้ ต้องครบทุกขนาด หรือเปิดขนาดหลักก่อนได้ และถ้าเรื่องนี้ต้องไปถึงบอร์ด อะไรจะช่วยคุณได้มากที่สุด"),
+  },
+  {
+    n: 9,
+    role: b("Line Manager · Factory, about training", "ผู้จัดการไลน์ · โรงงาน (เรื่องการอบรม)"),
+    hear: b("Four hours off the line. Peak month. The last training changed nothing. He wants proof first.", "ออกจากไลน์ 4 ชั่วโมง เป็นเดือน peak อบรมครั้งก่อนไม่มีอะไรเปลี่ยน เขาอยากเห็นผลก่อน"),
+    see: b("Sceptical — burned before. Protects: output in peak month, and his people's time.", "ไม่เชื่อ เพราะเคยเสียเวลาไปแล้ว ปกป้อง: ยอดผลิตในเดือน peak และเวลาของคนในทีม"),
+    heard: b("Four hours in peak month is a lot to give — especially when the last training didn't change anything.", "4 ชั่วโมงในเดือน peak เป็นการเสียสละที่มาก โดยเฉพาะเมื่ออบรมครั้งก่อนไม่ได้เปลี่ยนอะไรเลย"),
+    check: b("So it isn't training you're against — it's losing four hours to something that hasn't worked before. Is that right?", "แปลว่าคุณไม่ได้ต่อต้านการอบรม แต่ไม่อยากเสีย 4 ชั่วโมงไปกับสิ่งที่เคยไม่ได้ผล ใช่ไหม"),
+    ask: b("What went wrong with the last one? If we tried something short first, what would you need to see to believe it's worth it?", "ครั้งก่อนพลาดตรงไหน และถ้าลองแบบสั้น ๆ ก่อน คุณอยากเห็นอะไร ถึงจะเชื่อว่าคุ้ม"),
+  },
+  {
+    n: 10,
+    role: b("Plant Director · Senior", "ผู้อำนวยการโรงงาน · ผู้บริหารระดับสูง"),
+    hear: b("He read it. He wants the cost of fixing, not just the problem. Two minutes.", "เขาอ่านแล้ว อยากรู้ต้นทุนของการแก้ ไม่ใช่แค่ปัญหา มีเวลา 2 นาที"),
+    see: b("Impatient, not hostile. Protects: his time — he wants something he can decide on. Calm does not mean slow: keep it short.", "ใจร้อน แต่ไม่ได้ต่อต้าน ปกป้อง: เวลาของเขา อยากได้เรื่องที่ตัดสินใจได้ ใจเย็นไม่ได้แปลว่าช้า พูดให้สั้น"),
+    heard: b("Understood — you want the cost and the decision, not another list of problems.", "เข้าใจ ท่านอยากได้ต้นทุนกับเรื่องที่ต้องตัดสินใจ ไม่ใช่รายการปัญหาอีกชุด"),
+    check: b("So in two minutes: what it costs, what it saves, and what you need to decide — is that what you'd like?", "แปลว่าใน 2 นาทีนี้ ท่านอยากรู้ว่าต้องใช้เงินเท่าไร ประหยัดได้เท่าไร และต้องตัดสินใจเรื่องอะไร ใช่ไหม"),
+    ask: b("Before I start — which number matters most to you this quarter: scrap, cost or delivery?", "ก่อนเริ่ม ขอถามสั้น ๆ ไตรมาสนี้ตัวเลขไหนสำคัญกับท่านที่สุด ของเสีย ต้นทุน หรือการส่งมอบ"),
+  },
+];
+
+/* ---------- กลุ่ม B: สิ่งที่คิดในใจ — กับสิ่งที่พูดออกไป (ข้อ 1–10) ---------- */
+const SAY = [
+  {
+    n: 1,
+    head: b("You only care about quality when the customer complains.", "พวกคุณสนใจคุณภาพก็ต่อเมื่อลูกค้าบ่นเท่านั้นแหละ"),
+    say: b("I know the shift is busy. It's the drift on Line 2 — five minutes now saves us both a complaint later. Is now or 10:30 better?", "รู้ว่ากะนี้ยุ่งมาก เป็นเรื่องความกว้างที่หลุดบนไลน์ 2 ขอเวลาตอนนี้ 5 นาที จะได้ไม่โดนลูกค้าร้องเรียนทั้งคู่ สะดวกตอนนี้หรือ 10:30"),
+    why: b("Their pressure first · why it matters to both · a choice", "พูดถึงแรงกดดันของเขาก่อน · สำคัญกับทั้งคู่ · ให้เขาเลือก"),
+  },
+  {
+    n: 2,
+    head: b("How many times do I have to tell you the same thing?", "ต้องบอกกี่รอบถึงจะเข้าใจ"),
+    say: b("This is the third time we've seen this one, so I don't think the fix we agreed is working. Can we look at why — together?", "เรื่องนี้กลับมาเป็นครั้งที่ 3 แล้ว แปลว่าวิธีแก้ที่เราตกลงกันไว้อาจยังไม่ได้ผล มาดูด้วยกันได้ไหมว่าเพราะอะไร"),
+    why: b("Blames the fix, not the person", "โทษวิธีแก้ ไม่ใช่โทษคน"),
+  },
+  {
+    n: 3,
+    head: b("If you'd just followed the procedure, we wouldn't be in this mess.", "ถ้าทำตามขั้นตอนตั้งแต่แรก ก็ไม่ต้องมาวุ่นวายแบบนี้หรอก"),
+    say: b("Step 4 was skipped on Tuesday night. I'd like to understand what made it hard — time, the tool, or something else?", "คืนวันอังคารขั้นตอนที่ 4 ถูกข้ามไป อยากเข้าใจว่าอะไรทำให้ทำได้ยาก เป็นเรื่องเวลา เครื่องมือ หรือมีอย่างอื่น"),
+    why: b("A fact, then a real question", "บอกข้อเท็จจริง แล้วถามจริง"),
+  },
+  {
+    n: 4,
+    head: b("It's not my job to fix your process.", "ไม่ใช่หน้าที่ฉันที่ต้องมาแก้กระบวนการของคุณ"),
+    say: b("I can help find the cause and bring the data. The change has to sit with your team so it lasts. Can we agree who does which part?", "เราช่วยหาสาเหตุและเตรียมข้อมูลให้ได้ แต่การแก้ต้องอยู่ที่ทีมคุณถึงจะอยู่ได้นาน มาตกลงกันไหมว่าใครทำส่วนไหน"),
+    why: b("Offers help, keeps the line clear", "เสนอช่วย แต่แบ่งหน้าที่ชัด"),
+  },
+  {
+    n: 5,
+    head: b("Fine. I'll go to your boss and see how you like that.", "ได้ งั้นเดี๋ยวไปฟ้องหัวหน้าคุณเลย จะได้รู้สึกบ้าง"),
+    say: b("I sent two emails about the hold — I think they got lost in a busy week. Can we take ten minutes today? If we can't solve it between us, I'd rather we go to your manager together.", "ส่งอีเมลเรื่องกักสินค้าไป 2 ฉบับ คิดว่าคงหลุดไปเพราะสัปดาห์นี้งานเยอะ วันนี้ขอเวลา 10 นาทีได้ไหม ถ้าเราสองคนแก้ไม่ได้ ก็อยากไปคุยกับหัวหน้าคุณพร้อมกันมากกว่า"),
+    why: b("Gives them a way to save face · escalates together, not behind them", "ให้เขามีทางไม่เสียหน้า · ถ้าต้องยกระดับ ก็ไปด้วยกัน ไม่ใช่ลับหลัง"),
+  },
+  {
+    n: 6,
+    head: b("You're only saying no because it's more work for you.", "ที่ปฏิเสธก็แค่เพราะไม่อยากทำงานเพิ่มล่ะสิ"),
+    say: b("Help me understand what makes it not possible right now — people, time, or something I can't see?", "ช่วยเล่าให้ฟังหน่อยว่าตอนนี้อะไรที่ทำให้ไม่ได้ เป็นเรื่องคน เวลา หรือมีอะไรที่เรายังมองไม่เห็น"),
+    why: b("Asks instead of guessing their reason", "ถาม แทนการเดาเหตุผลของเขา"),
+  },
+  {
+    n: 7,
+    head: b("Don't blame Quality — your line made the defects, not us.", "อย่ามาโทษ Quality ไลน์คุณเป็นคนทำของเสีย ไม่ใช่เรา"),
+    say: b("That number looks bad for both of us. Let's go through the 96 tyres together and find where it started.", "ตัวเลขนี้ไม่ดีกับเราทั้งคู่ มาไล่ดูยาง 96 เส้นนี้ด้วยกัน แล้วหาว่าปัญหาเริ่มที่ตรงไหน"),
+    why: b("Same side of the table", "อยู่ฝั่งเดียวกัน"),
+  },
+  {
+    n: 8,
+    head: b("You don't understand anything about quality.", "คุณไม่เข้าใจเรื่องคุณภาพเลยสักนิด"),
+    say: b("You know this process far better than I do. Here's what the chart shows — what am I missing?", "คุณรู้จักกระบวนการนี้ดีกว่าเรามาก กราฟนี้แสดงแบบนี้ เราพลาดอะไรไปหรือเปล่า"),
+    why: b("Respects their expertise · keeps the data on the table", "ให้เกียรติความเชี่ยวชาญ · แต่ยังวางข้อมูลไว้บนโต๊ะ"),
+  },
+  {
+    n: 9,
+    head: b("Why do you always wait until the last minute and make it my problem?", "ทำไมชอบรอจนนาทีสุดท้าย แล้วโยนมาเป็นปัญหาของเรา"),
+    say: b("I want this customer to get their tyres too. Releasing without the check is a risk I can't take alone. What can we do in the next two hours — and next time, could you warn me a day earlier?", "เราก็อยากให้ลูกค้าได้ของเหมือนกัน แต่ปล่อยโดยไม่ตรวจเป็นความเสี่ยงที่รับคนเดียวไม่ได้ ใน 2 ชั่วโมงนี้เราทำอะไรได้บ้าง และครั้งหน้าช่วยบอกล่วงหน้าสัก 1 วันได้ไหม"),
+    why: b("Shared goal · a clear limit · a request for next time", "เป้าหมายร่วม · ขอบเขตชัด · ขอสำหรับครั้งหน้า"),
+  },
+  {
+    n: 10,
+    head: b("Who do you think you're talking to? I'm not taking this.", "คิดว่ากำลังพูดกับใครอยู่ ไม่ยอมหรอกนะ"),
+    say: b("I can see this is frustrating. Can we step into the office for five minutes and talk it through properly?", "เห็นว่าเรื่องนี้ทำให้คุณหงุดหงิดมาก ขอเข้าไปคุยกันในห้อง 5 นาทีได้ไหม จะได้คุยกันให้เรียบร้อย"),
+    why: b("Names the feeling · takes it out of public", "พูดถึงความรู้สึก · พาออกจากหน้าคนอื่น"),
+  },
+];
+
+/* ---------- กลุ่ม C: Model answers 4 รอบ ---------- */
+const ROUND_ANSWERS = [
+  {
+    code: "F1 · Round 1",
+    title: b("The first-piece check", "การวัดชิ้นแรกตอนเริ่มเดินไลน์"),
+    hidden: b(
+      "The width gauge on Line 2 is slow to zero after warm-up: six to seven minutes, not four. Operators skip the check because it holds up output. You asked Maintenance to fix it in August.",
+      "เกจวัดความกว้างที่ไลน์ 2 ตั้งศูนย์ช้าหลังวอร์มเครื่อง ใช้ 6–7 นาที ไม่ใช่ 4 นาที พนักงานเลยข้ามการวัด เพราะทำให้ยอดผลิตช้า คุณแจ้งฝ่ายซ่อมบำรุงไปแล้วตั้งแต่สิงหาคม"
+    ),
+    them: b(
+      "Three operators short of fourteen and 4% behind target; start-up is his most hectic half hour. Last week he was shown in red on a slide in front of his manager — nobody asked him first. He values being asked, and practical help.",
+      "ขาดคน 3 จาก 14 คน ช้ากว่าเป้า 4% ช่วงเริ่มเดินไลน์คือครึ่งชั่วโมงที่วุ่นที่สุด สัปดาห์ที่แล้วถูกขึ้นตัวแดงบนสไลด์ต่อหน้าหัวหน้า โดยไม่มีใครถามเขาก่อน สิ่งที่เขาให้ค่าคือการถูกถามก่อน และความช่วยเหลือที่ใช้ได้จริง"
+    ),
+    start: b(
+      "“Arun, before I ask anything — what does start-up on Line 2 look like for your crew right now?”\n“What gets in the way of the width check at start-up?”\n“What would make it easier for your crew to run it?”",
+      "“คุณอรุณ ก่อนผมจะขออะไร ตอนนี้ช่วงเริ่มเดินไลน์ 2 ทีมคุณเป็นยังไงบ้างครับ”\n“ช่วงเริ่มเดินไลน์ อะไรทำให้วัดความกว้างได้ยาก”\n“ถ้าจะให้ทีมคุณวัดได้ง่ายขึ้น ต้องมีอะไรบ้าง”"
+    ),
+    need: b("The four-minute width check at every start-up and after every compound change, from Monday.", "วัดความกว้าง 4 นาที ทุกครั้งที่เริ่มเดินไลน์และทุกครั้งที่เปลี่ยนคอมปาวด์ เริ่มวันจันทร์"),
+    smaller: b("A two-week trial on Line 2 only.", "ลองก่อน 2 สัปดาห์ เฉพาะไลน์ 2"),
+    first: b("We run it together at Monday's 22:00 start-up.", "ทำด้วยกันตอนเริ่มเดินไลน์ 22:00 น. วันจันทร์"),
+    give: b("I chase Maintenance on the gauge, bring a pre-filled tablet form, and credit the night shift in the review.", "ตามฝ่ายซ่อมบำรุงเรื่องเกจให้ เตรียมแบบฟอร์มในแท็บเล็ตที่กรอกไว้แล้ว และให้เครดิตกะดึกในที่ประชุม"),
+    push: b(
+      "“We don't have time at start-up.” → “Tell me more — what takes the time?” (the slow gauge comes out) → “If the gauge were ready in four minutes, would the check fit?”",
+      "“ตอนเริ่มเดินไลน์ไม่มีเวลาหรอก” → “เล่าให้ฟังหน่อย อะไรที่กินเวลา” (เรื่องเกจช้าจะโผล่มา) → “ถ้าเกจพร้อมใน 4 นาที การวัดจะทำทันไหม”"
+    ),
+    trio: b(
+      "Ask Somchai: “You run start-up — what would make this check easy?” He gives you the fix: zero the gauge during warm-up.",
+      "ถามสมชาย: “คุณเป็นคนเริ่มเดินไลน์ อะไรจะทำให้การวัดนี้ง่ายขึ้น” เขาจะให้วิธีแก้: ตั้งศูนย์เกจระหว่างวอร์มเครื่อง"
+    ),
+    teach: b(
+      "The hidden gauge problem only appears if you ask. Reading the partner is not politeness — it is where the solution is.",
+      "ปัญหาเกจที่ซ่อนอยู่จะโผล่มาก็ต่อเมื่อเราถาม การอ่านอีกฝ่ายไม่ใช่แค่มารยาท แต่เป็นที่ที่คำตอบซ่อนอยู่"
+    ),
+  },
+  {
+    code: "H1 · Round 1",
+    title: b("The shipment on hold", "ล็อตที่ถูกกักไว้"),
+    hidden: b(
+      "The customer needs only 400 tyres this week, for 50 new trucks going into service; the other 800 are stock for the next two months. You haven't told anyone, because you promised the full order and don't want to look as if you over-promised.",
+      "จริง ๆ แล้วสัปดาห์นี้ลูกค้าต้องการแค่ 400 เส้น สำหรับรถใหม่ 50 คันที่จะเริ่มวิ่ง อีก 800 เส้นเป็นสต็อกสำหรับ 2 เดือนข้างหน้า คุณยังไม่ได้บอกใคร เพราะสัญญาไว้เต็มจำนวน และไม่อยากดูเหมือนรับปากเกินตัว"
+    ),
+    them: b(
+      "Judged on on-time-in-full delivery and revenue; this customer is 18% of her target. She promised Friday. She fears losing the account and looking careless — and feels Quality never faces the customer.",
+      "ถูกวัดผลด้วยการส่งของครบตรงเวลาและยอดขาย ลูกค้ารายนี้คือ 18% ของเป่า เธอสัญญาวันศุกร์ไปแล้ว กลัวเสียลูกค้าและดูสะเพร่า และรู้สึกว่า Quality ไม่เคยต้องเจอลูกค้า"
+    ),
+    start: b(
+      "“Nisa, I want you to keep your promise to this customer. Before we talk about the batch — what do they actually need on Friday?”\n“What happens for them if part arrives Friday and the rest next week?”\n“What would you need from Quality to keep your promise?”",
+      "“คุณนิสา เราอยากให้คุณรักษาคำพูดกับลูกค้ารายนี้ได้ ก่อนจะคุยเรื่องล็อต วันศุกร์นี้เขาต้องใช้อะไรจริง ๆ”\n“ถ้าส่งบางส่วนวันศุกร์ ที่เหลือสัปดาห์หน้า ลูกค้าจะเป็นอย่างไร”\n“คุณต้องการอะไรจาก Quality เพื่อรักษาคำพูดกับลูกค้า”"
+    ),
+    need: b("Keep the batch on hold until the re-inspection result, and agree by Wednesday noon what the customer is told.", "ยังกักล็อตไว้จนผลตรวจซ้ำออก และตกลงกันภายในเที่ยงวันพุธว่าจะแจ้งลูกค้าอย่างไร"),
+    smaller: b("Ship the 450 unaffected tyres on Friday; the held batch waits for the result.", "ส่งยาง 450 เส้นที่ไม่ได้รับผลกระทบวันศุกร์ ส่วนล็อตที่กักไว้รอผลตรวจ"),
+    first: b("Call the customer together on Wednesday morning.", "โทรหาลูกค้าด้วยกันเช้าวันพุธ"),
+    give: b("Ask the plant for a weekend re-inspection to finish by Friday noon; join her call with the customer.", "ขอให้โรงงานตรวจซ้ำในกะวันหยุดให้เสร็จเที่ยงวันศุกร์ และเข้าร่วมคุยกับลูกค้าด้วย"),
+    push: b(
+      "“Sales will sign for the risk.” → “I want you to keep your promise. If 7 in 60 reach this customer, what does that do to the account? What do they need this week?”",
+      "“ฝ่ายขายเซ็นรับความเสี่ยงเอง” → “เราอยากให้คุณรักษาคำพูดได้ ถ้ายังมีตำหนิ 7 ใน 60 ไปถึงลูกค้า บัญชีนี้จะเป็นยังไง แล้วสัปดาห์นี้เขาต้องใช้อะไรจริง ๆ”"
+    ),
+    trio: b(
+      "Ask Wanida: “What is possible on the delivery side if we decide by Wednesday?” She offers two drops for the same cost.",
+      "ถามวนิดา: “ถ้าเราตัดสินใจได้ภายในวันพุธ ฝั่งขนส่งทำอะไรได้บ้าง” เธอจะเสนอแบ่งส่ง 2 เที่ยวในราคาเท่าเดิม"
+    ),
+    teach: b(
+      "The split delivery was there all along. It appears only when Quality asks what the customer needs — not what Sales promised.",
+      "ทางแบ่งส่งมีอยู่ตั้งแต่แรก แต่จะเห็นก็ต่อเมื่อ Quality ถามว่าลูกค้าต้องการอะไร ไม่ใช่ถามว่าฝ่ายขายสัญญาอะไรไว้"
+    ),
+  },
+  {
+    code: "F4 · Round 2",
+    title: b("Ninety minutes in peak month", "90 นาที ในเดือนที่งานหนักที่สุด"),
+    hidden: b(
+      "You are worried about the audit too — a failed audit would hurt you more than lost output. You would accept something that does not stop the line.",
+      "จริง ๆ คุณก็กังวลเรื่อง audit ถ้า audit ไม่ผ่าน จะกระทบคุณมากกว่ายอดผลิตที่หายไป คุณยอมรับได้ถ้าไม่ต้องหยุดไลน์"
+    ),
+    them: b(
+      "Judged on output and OEE; peak month and 3% behind; the plant director asks about volume every morning. The last Quality training took half a day and taught nothing new. Quietly worried about the audit too.",
+      "ถูกวัดด้วยยอดผลิตและ OEE เดือนที่งานหนักที่สุด ช้ากว่าแผน 3% ผู้อำนวยการโรงงานถามเรื่องยอดทุกเช้า อบรม Quality ครั้งก่อนใช้ครึ่งวันและไม่ได้อะไรใหม่ ลึก ๆ ก็กังวลเรื่อง audit เหมือนกัน"
+    ),
+    start: b(
+      "“Carlos, I know this is your toughest month — so I've designed this around your line, not mine.”\n“When in a shift could three people step away for thirty minutes without the line stopping?”\n“What would a failed audit mean for your line?”",
+      "“คุณคาร์ลอส ผมรู้ว่าเดือนนี้หนักที่สุดของคุณ ผมเลยออกแบบเรื่องนี้ให้เข้ากับไลน์ของคุณ ไม่ใช่ของผม”\n“ในหนึ่งกะ ช่วงไหนที่ 3 คนออกมาได้ 30 นาทีโดยไลน์ไม่หยุด”\n“ถ้า audit ไม่ผ่าน จะกระทบไลน์ของคุณอย่างไร”"
+    ),
+    need: b("All 24 final-inspection operators trained on the new standard before the audit.", "อบรมพนักงานตรวจขั้นสุดท้ายครบ 24 คนตามมาตรฐานใหม่ก่อนวัน audit"),
+    smaller: b("One shift this week — six operators, three at a time, 30 minutes at handover.", "1 กะในสัปดาห์นี้ 6 คน ครั้งละ 3 คน 30 นาทีตอนเปลี่ยนกะ"),
+    first: b("Fifteen minutes with your shift leader tomorrow to pick the slots.", "คุยกับหัวหน้ากะของคุณ 15 นาทีพรุ่งนี้ เพื่อเลือกช่วงเวลา"),
+    give: b("The boundary-sample board brought to the line, a ten-minute refresher card, and Production named to the customer as the team that led it.", "ยกบอร์ดตัวอย่างชิ้นงานก้ำกึ่งไปที่ไลน์ การ์ดทบทวน 10 นาที และบอกลูกค้าว่าฝ่ายผลิตเป็นทีมที่นำเรื่องนี้"),
+    push: b(
+      "“It's peak month — not possible.” → “I know — that is why I designed it around your line. What if it never stops the line: three people at a time, at handover?”",
+      "“เดือนนี้งานหนักที่สุด เป็นไปไม่ได้” → “ผมรู้ ผมเลยออกแบบให้เข้ากับไลน์ของคุณ ถ้าไลน์ไม่ต้องหยุดเลย อบรมครั้งละ 3 คนตอนเปลี่ยนกะ ได้ไหม”"
+    ),
+    trio: b(
+      "Ask Ploy, in front of Carlos and with respect: “How does handover work on your shift?” She gives you the 06:00 overlap.",
+      "ถามพลอยต่อหน้าคาร์ลอสอย่างให้เกียรติ: “ช่วงเปลี่ยนกะของกะคุณทำงานกันอย่างไร” เธอจะบอกเรื่องช่วงซ้อนกะ 06:00 น."
+    ),
+    teach: b(
+      "The first no is information, not an ending. A planned retreat — full ask, trial, first step — with something given first, a date, and the door kept open.",
+      "คำว่า “ไม่” ครั้งแรกคือข้อมูล ไม่ใช่จุดจบ ถอยอย่างมีแผน: สิ่งที่ต้องการจริง ลองก่อน ก้าวแรก พร้อมช่วยเขาก่อน กำหนดวันที่ และเปิดประตูไว้เสมอ"
+    ),
+  },
+  {
+    code: "H4 · Round 2",
+    title: b("The launch date", "วันเปิดตัว"),
+    hidden: b(
+      "The campaign's hero visual and the dealer launch pack feature the 16- and 17-inch sizes; the 18-inch is under 10% of the first-month forecast. What you fear is looking unreliable in front of the regional board, not the sales.",
+      "ภาพหลักของแคมเปญและชุดเปิดตัวสำหรับดีลเลอร์ใช้ขนาด 16 และ 17 นิ้ว ขนาด 18 นิ้วมีไม่ถึง 10% ของยอดขายที่คาดไว้เดือนแรก สิ่งที่คุณกลัวจริง ๆ คือดูไม่น่าเชื่อถือต่อหน้า regional board ไม่ใช่ยอดขาย"
+    ),
+    them: b(
+      "Judged on first-quarter launch sales; the campaign is paid for and booked. Senior and short of time; her first answer to any delay is no. What she fears is looking unreliable in front of the regional board.",
+      "ถูกวัดด้วยยอดขายไตรมาสแรกหลังเปิดตัว แคมเปญจ่ายเงินและจองแล้ว อาวุโสและไม่มีเวลา คำตอบแรกต่อการเลื่อนคือ “ไม่” สิ่งที่กลัวคือดูไม่น่าเชื่อถือต่อหน้า regional board"
+    ),
+    start: b(
+      "“Kanya, I want this launch to land on the date. I have good news on five sizes, and one decision we need to make together.”\n“What exactly has the board been told?”\n“Which sizes carry the campaign and the first month's sales?”",
+      "“คุณกันยา ผมอยากให้การเปิดตัวนี้ตรงวัน มีข่าวดีเรื่อง 5 ขนาด และมีอีกเรื่องหนึ่งที่เราต้องตัดสินใจด้วยกัน”\n“ตอนนี้ board ได้รับข้อมูลว่าอะไรบ้าง”\n“ขนาดไหนที่เป็นหัวใจของแคมเปญและยอดขายเดือนแรก”"
+    ),
+    need: b("Launch on the date with the five released sizes; the 18-inch size follows when it passes.", "เปิดตัวตามวันด้วย 5 ขนาดที่ผ่านแล้ว ขนาด 18 นิ้วตามมาเมื่อผ่านการทดสอบ"),
+    smaller: b("The same, with a “more sizes coming” line for the campaign and a date for the sixth size.", "แบบเดียวกัน พร้อมข้อความ “ขนาดอื่นกำลังตามมา” ในแคมเปญ และวันที่ของขนาดที่ 6"),
+    first: b("I join your board update this week.", "ผมเข้าร่วมตอนคุณรายงาน board สัปดาห์นี้"),
+    give: b("Extra test shifts to save up to a week, and a short weekly test update she can forward upward.", "เพิ่มกะทดสอบเพื่อร่นเวลาได้สูงสุด 1 สัปดาห์ และสรุปผลทดสอบสั้น ๆ ทุกสัปดาห์ให้เธอส่งต่อได้"),
+    push: b(
+      "“Borderline means it passed, doesn't it?” → “It means we can't size the risk on the road yet. What I can give you is five sizes on the date and a date for the sixth — and I'll stand next to you when you tell the board.”",
+      "“ก้ำกึ่งก็แปลว่าผ่าน ไม่ใช่เหรอ” → “แปลว่าเรายังประเมินความเสี่ยงตอนใช้งานจริงไม่ได้ สิ่งที่ผมให้ได้คือ 5 ขนาดตามวัน และวันที่ของขนาดที่ 6 และผมจะยืนข้างคุณตอนแจ้ง board”"
+    ),
+    trio: b(
+      "Ask Tanin: “What have the dealers actually ordered in the 18-inch?” The 6% comes out — and helps Kanya say yes.",
+      "ถามธนินท์: “ดีลเลอร์สั่งขนาด 18 นิ้วไว้เท่าไรจริง ๆ” ตัวเลข 6% จะออกมา และช่วยให้กันยาตอบตกลง"
+    ),
+    teach: b(
+      "A senior's first no is a position. Her interest — credibility with the board — was where the yes was. Options and something given first moved her; arguing harder would not.",
+      "คำว่า “ไม่” ครั้งแรกของผู้บริหารคือจุดยืน สิ่งที่เธอห่วงจริง ๆ คือความน่าเชื่อถือต่อ board และนั่นคือทางไปสู่คำว่า “ได้” ทางเลือกและการช่วยเธอก่อนทำให้เธอขยับ การเถียงให้หนักขึ้นไม่ได้ช่วย"
+    ),
+  },
+];
+
+/* ---------- คำนำของแต่ละสไลด์ ---------- */
+const INTRO = {
+  pushEn1: b("ACTIVITY · WHEN THEY PUSH BACK HARD — ANSWER SHEET 1–4, HANDED OUT AFTER THE ACTIVITY", "ACTIVITY · เมื่ออีกฝ่ายค้านแรง ๆ — เฉลยข้อ 1–4 แจกหลังจบกิจกรรม"),
+  pushEn2: b("ACTIVITY · WHEN THEY PUSH BACK HARD — ANSWER SHEET 5–7, HANDED OUT AFTER THE ACTIVITY", "ACTIVITY · เมื่ออีกฝ่ายค้านแรง ๆ — เฉลยข้อ 5–7 แจกหลังจบกิจกรรม"),
+  pushEn3: b("ACTIVITY · WHEN THEY PUSH BACK HARD — ANSWER SHEET 8–10, HANDED OUT AFTER THE ACTIVITY", "ACTIVITY · เมื่ออีกฝ่ายค้านแรง ๆ — เฉลยข้อ 8–10 แจกหลังจบกิจกรรม"),
+  say: b("ACTIVITY · WHAT I THINK — AND WHAT I SAY — ANSWER SHEET, HANDED OUT AFTER THE ACTIVITY", "ACTIVITY · สิ่งที่คิดในใจ — กับสิ่งที่พูดออกไป — เฉลย แจกหลังจบกิจกรรม"),
+};
+
+const FOOTER = "Designed by Thepparith (Teejay) Senamngern · 3 Dec 2026";
+
+/* ---------------------------------- CSS ---------------------------------- */
+const ANSWER_CSS = `
+${RR_THEME_ROOT}
+.ans{position:fixed;inset:0;background:#0d1729e6;z-index:70;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px);font-family:${RR_PROMPT_STACK}}
+.answin{background:var(--bg);border:1px solid var(--line);border-radius:16px;width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px #0008}
+.anshead{padding:16px 22px 18px;border-bottom:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;gap:14px;flex-shrink:0}
+.anshead-top{display:flex;align-items:center;justify-content:flex-end;gap:10px;width:100%}
+.anshead-title{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;width:100%}
+.ansact{font-family:var(--mono);font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:var(--green);border-radius:99px;padding:6px 12px;line-height:1.2}
+.anshead h2{margin:0;font-size:clamp(17px,2.8vw,20px);font-family:var(--mono);color:var(--ink);line-height:1.35;font-weight:800}
+.anshead-sub{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.anshead-tools{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.anslang{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.anslang button{border:0;background:transparent;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer}
+.anslang button.on{background:var(--brand);color:#fff}
+.ansclose{border:1px solid var(--line);background:var(--card);color:var(--muted);width:36px;height:36px;border-radius:10px;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;flex-shrink:0}
+.ansclose:hover{color:var(--ink);border-color:#b8c4dc}
+.anstab{flex-shrink:0;display:flex;gap:4px;padding:10px 22px 0;border-bottom:1px solid var(--line);overflow-x:auto;background:var(--card)}
+.anstab button{border:0;background:transparent;padding:9px 13px;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.anstab button.on{color:var(--brand);border-bottom-color:var(--brand)}
+.ansbody{overflow-y:auto;padding:20px 22px 32px;flex:1 1 auto;min-height:0;font-size:14px;line-height:1.75}
+.ansnote{font-size:12px;color:var(--muted);font-style:italic;margin:0 0 14px}
+.ansfoot{padding:10px 22px;border-top:1px solid var(--line);font-size:10px;color:var(--muted);background:var(--card);flex-shrink:0}
+.anscard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+.anscard .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--soft-blue);color:var(--brand);font-family:var(--mono);font-weight:900;font-size:12px;margin-right:8px}
+.anscard h3{margin:0 0 10px;font-size:16px;color:var(--ink);display:flex;align-items:center;flex-wrap:wrap}
+.anscard .role{font-weight:500;color:var(--muted);font-size:13px}
+.ansrow{margin:8px 0}
+.ansrow b{display:block;font-size:12px;color:var(--brand);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.ansrow p{margin:0;color:var(--ink)}
+.ansquote{background:var(--soft-blue);border-left:3px solid var(--brand);border-radius:6px;padding:8px 12px;margin:4px 0;color:var(--ink)}
+.ansquote.pre{white-space:pre-line}
+.anssection{margin:0 0 26px}
+.anssection h3{margin:0 0 6px;font-size:20px;color:var(--ink);font-family:var(--mono)}
+.anssection .sub{margin:0 0 14px;font-size:13px;color:var(--muted)}
+.ansbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+.ansbox h4{margin:0 0 6px;font-size:13px;color:var(--brand);text-transform:uppercase;letter-spacing:.06em}
+.ansbox p{margin:0;white-space:pre-line}
+.ansbox.warn{background:var(--soft-amber);border-color:var(--brand)}
+.ansbox.final{background:var(--soft-green);border-color:var(--green)}
+.ansbox.final h4{color:var(--green)}
+@media(max-width:640px){
+  .ans{padding:6px}
+  .anshead{padding:12px 14px 14px;gap:12px}
+  .anshead h2{font-size:16px}
+  .anshead-sub{font-size:11px}
+  .ansbody{padding:14px 14px 24px;font-size:13px}
+  .anstab{padding:8px 14px 0}
+}
+`;
+
+/* ------------------------------ Component ------------------------------ */
+function Answers({ lang, onLang, onClose }) {
+  const [tab, setTab] = useState("push");
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const tabs = [
+    ["push", lang === "th" ? "เมื่อค้านแรง ๆ" : "Push back"],
+    ["say", lang === "th" ? "คิด vs พูด" : "Think vs say"],
+    ["round", lang === "th" ? "เฉลย 4 รอบ" : "4 rounds"],
+  ];
+
+  return (
+    <div className="ans" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <style>{ANSWER_CSS}</style>
+      <div className="answin" role="dialog" aria-modal="true" aria-label={lang === "th" ? "เฉลย" : "Model answers"}>
+        <div className="anshead">
+          <div className="anshead-top">
+            <div className="anshead-tools">
+              <div className="anslang" role="group" aria-label="Language">
+                <button type="button" className={lang === "th" ? "on" : ""} onClick={() => onLang("th")}>ไทย</button>
+                <button type="button" className={lang === "en" ? "on" : ""} onClick={() => onLang("en")}>EN</button>
+              </div>
+              <button type="button" className="ansclose" onClick={onClose} aria-label="Close">×</button>
+            </div>
+          </div>
+          <div className="anshead-title">
+            <span className="ansact">{lang === "th" ? "กิจกรรมที่ 1" : "Activity 1"}</span>
+            <h2>{lang === "th" ? "เฉลย · แจกหลังจบกิจกรรม" : "Model answers · handed out after the activity"}</h2>
+            <p className="anshead-sub">
+              {lang === "th"
+                ? "ใช้ดูได้ทั้ง 3 แท็บด้านล่าง — เฉลยค้านแรง · คิด vs พูด · เฉลย 4 รอบ"
+                : "Three tabs below — push-back · think vs say · 4-round answers"}
+            </p>
+          </div>
+        </div>
+
+        <div className="anstab">
+          {tabs.map(([id, label]) => (
+            <button key={id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </div>
+
+        <div className="ansbody">
+          {tab === "push" && (
+            <div className="anssection">
+              <h3>{lang === "th" ? "เมื่ออีกฝ่ายค้านแรง ๆ — เฉลยข้อ 1–10" : "When they push back hard — answer sheet 1–10"}</h3>
+              <p className="ansnote">{L(INTRO.pushEn1, lang)} · {lang === "th" ? "ได้ยิน · เห็น · ตอบอย่างใจเย็น — เป็นหนึ่งในหลายแบบที่ดี ยังไม่ขออะไร — ค่อยขอทีหลัง" : "Hear · see · a calm reply — one good version, not the only one. No request yet — that comes after."}</p>
+              {PUSHBACK.map((x) => (
+                <div className="anscard" key={x.n}>
+                  <h3><span className="num">{x.n}</span>{L(x.role, lang)}</h3>
+                  <div className="ansrow"><b>{lang === "th" ? "ได้ยิน" : "I hear"}</b><p>{L(x.hear, lang)}</p></div>
+                  <div className="ansrow"><b>{lang === "th" ? "เห็น" : "I see"}</b><p>{L(x.see, lang)}</p></div>
+                  <div className="ansrow"><b>{lang === "th" ? "แสดงว่าเราได้ยิน" : "Show you heard them"}</b><p className="ansquote">“{L(x.heard, lang)}”</p></div>
+                  <div className="ansrow"><b>{lang === "th" ? "ทวนว่าเข้าใจถูกไหม" : "Check what you understood"}</b><p className="ansquote">“{L(x.check, lang)}”</p></div>
+                  <div className="ansrow"><b>{lang === "th" ? "ถามเพื่อเข้าใจเพิ่ม" : "Ask to understand more"}</b><p className="ansquote">“{L(x.ask, lang)}”</p></div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {tab === "say" && (
+            <div className="anssection">
+              <h3>{lang === "th" ? "สิ่งที่คิดในใจ — กับสิ่งที่พูดออกไป" : "What I think — and what I say"}</h3>
+              <p className="ansnote">{L(INTRO.say, lang)} · {lang === "th" ? "เป็นหนึ่งในหลายแบบที่ดี เลือกประโยคที่ชอบไปใช้ได้" : "One good version, not the only one. Keep the line you like."}</p>
+              {SAY.map((x) => (
+                <div className="anscard" key={x.n}>
+                  <h3><span className="num">{x.n}</span>{lang === "th" ? "ข้อ " + x.n : "Line " + x.n}</h3>
+                  <div className="ansrow"><b>{lang === "th" ? "ในหัว" : "In my head"}</b><p className="ansquote">“{L(x.head, lang)}”</p></div>
+                  <div className="ansrow"><b>{lang === "th" ? "พูดแทนว่า" : "Say instead"}</b><p className="ansquote">“{L(x.say, lang)}”</p></div>
+                  <div className="ansrow"><b>{lang === "th" ? "ทำไมได้ผล" : "Why it works"}</b><p>{L(x.why, lang)}</p></div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {tab === "round" && (
+            <div className="anssection">
+              <h3>{lang === "th" ? "ตัวอย่างคำตอบ · 4 รอบ" : "Model answers · 4 rounds"}</h3>
+              <p className="ansnote">{lang === "th" ? "เป็นหนึ่งในหลายแบบที่ดี ไม่ใช่คำตอบเดียว เลือกประโยคที่ชอบไปใช้ได้" : "One good version, not the only one. Take one line you like."}</p>
+              {ROUND_ANSWERS.map((r, i) => (
+                <div className="anssection" key={i}>
+                  <h3>{r.code}</h3>
+                  <p className="sub">{L(r.title, lang)}</p>
+                  <div className="ansbox warn"><h4>{lang === "th" ? "สิ่งที่ซ่อนอยู่" : "What was hidden"}</h4><p>{L(r.hidden, lang)}</p></div>
+                  <div className="ansbox"><h4>{lang === "th" ? "ตอนนั้นเขากำลังเจออะไรอยู่" : "What was going on for them"}</h4><p>{L(r.them, lang)}</p></div>
+                  <div className="ansbox"><h4>{lang === "th" ? "เริ่มพูดอย่างไร — ประโยคแรก และคำถาม 2 ข้อ" : "How to start — first sentence and two questions"}</h4><p className="ansquote pre">{L(r.start, lang)}</p></div>
+                  <div className="ansbox">
+                    <h4>{lang === "th" ? "ขออะไร" : "What to ask for"}</h4>
+                    <div className="ansrow"><b>{lang === "th" ? "สิ่งที่ฉันต้องการจริง ๆ" : "What I really need"}</b><p>{L(r.need, lang)}</p></div>
+                    <div className="ansrow"><b>{lang === "th" ? "ถ้าเขาปฏิเสธ — ขอสิ่งที่เล็กลง" : "If they say no — something smaller"}</b><p>{L(r.smaller, lang)}</p></div>
+                    <div className="ansrow"><b>{lang === "th" ? "ก้าวแรก และวันที่" : "The first step, and the date"}</b><p>{L(r.first, lang)}</p></div>
+                    <div className="ansrow"><b>{lang === "th" ? "สิ่งที่ฉันทำให้เขาได้" : "What I can do for them"}</b><p>{L(r.give, lang)}</p></div>
+                  </div>
+                  <div className="ansbox"><h4>{lang === "th" ? "เขาค้านว่าอะไร และคำตอบที่ดี" : "What they said against it — and a good answer"}</h4><p>{L(r.push, lang)}</p></div>
+                  <div className="ansbox"><h4>{lang === "th" ? "ถ้าเล่น 3 คน — ดึงคนที่สองเข้ามา" : "In a trio — bring in the second person"}</h4><p>{L(r.trio, lang)}</p></div>
+                  <div className="ansbox final"><h4>{lang === "th" ? "รอบนี้สอนอะไรเรา" : "What this round teaches"}</h4><p>{L(r.teach, lang)}</p></div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="ansfoot">{FOOTER}</div>
+      </div>
+    </div>
+  );
+}
+  return Answers;
+}
+const Answers = makeAnswers();
+
+function Activity1View({ lang, setLang, onHome }) {
+  const [roundId, setRoundId] = useState(1);
+  const [selectedMap, setSelectedMap] = useState({});
   const [activeRole, setActiveRole] = useState(null);
   const [confirmRole, setConfirmRole] = useState(null);
-  const [unlocked, setUnlocked] = useState(ROUNDS.length);
-  const [visited, setVisited] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("rr-visited")) || {}; } catch { return {}; }
-  });
+  const [showAnswers, setShowAnswers] = useState(false);
+  const [unlocked, setUnlocked] = useState(1);
+  const [visited, setVisited] = useState({});
 
   const round = ROUNDS.find((r) => r.id === roundId);
   const readIds = visited[roundId] || [];
+  const allRoundsPlayed = ROUNDS.every((r) => (visited[r.id] || []).length > 0);
 
-  useEffect(() => {
-    if (document.querySelector('link[data-rr-fonts], link[href*="family=Prompt"]')) return;
-    if (!document.querySelector('link[href="https://fonts.gstatic.com"][rel="preconnect"]')) {
-      const preconnect = document.createElement("link");
-      preconnect.rel = "preconnect";
-      preconnect.href = "https://fonts.gstatic.com";
-      preconnect.crossOrigin = "anonymous";
-      document.head.appendChild(preconnect);
-    }
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = RR_FONTS_HREF;
-    link.dataset.rrFonts = "1";
-    document.head.appendChild(link);
-  }, []);
+  usePromptFonts();
 
-  useEffect(() => {
-    try { localStorage.setItem("rr-unlocked", String(unlocked)); } catch {}
-  }, [unlocked]);
-  useEffect(() => {
-    try { localStorage.setItem("rr-visited", JSON.stringify(visited)); } catch {}
-  }, [visited]);
-  useEffect(() => {
-    try { localStorage.setItem("rr-round", String(roundId)); } catch {}
-  }, [roundId]);
+  const resetSession = () => {
+    setRoundId(1);
+    setUnlocked(1);
+    setVisited({});
+    setSelectedMap({});
+    setActiveRole(null);
+    setConfirmRole(null);
+    setShowAnswers(false);
+    rrClearProgress();
+  };
+
+  if (!round) {
+    return (
+      <div className="rr">
+        <style>{CSS}</style>
+        <p>{lang === "th" ? "ไม่พบรอบที่เลือก" : "Round not found"}</p>
+      </div>
+    );
+  }
 
   const pickRound = (id) => {
     if (id > unlocked) return;
     setRoundId(id);
-    setSelectedRole(null);
   };
+
+  const finishRoundAndGoNext = () => {
+    const next = roundId + 1;
+    if (next > ROUNDS.length || readIds.length === 0) return;
+    setUnlocked((u) => Math.max(u, next));
+    setRoundId(next);
+    setActiveRole(null);
+    setConfirmRole(null);
+    try {
+      document.querySelector(".round-step")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch {}
+  };
+
+  const pickRole = (roleId) => {
+    if (!round.available) return;
+    setSelectedMap((prev) => ({ ...prev, [String(roundId)]: roleId }));
+  };
+
+  const selectedRole = selectedMap[String(roundId)] ?? null;
 
   const openRole = (role) => {
     setVisited((prev) => {
@@ -964,15 +1926,35 @@ export default function RoundRoleViewer() {
   };
 
   const selectedRoleObj = round.roles.find((r) => r.id === selectedRole) || null;
+  const docReadForSelection = Boolean(selectedRole && readIds.includes(selectedRole));
 
   return (
     <div className="rr">
       <style>{CSS}</style>
       <div className="rr-wrap">
         <div className="docbar">
+          <button type="button" className="homebtn" onClick={onHome}>
+            {lang === "th" ? "← หน้าแรก" : "← Home"}
+          </button>
+          <span className="actbadge">{lang === "th" ? "กิจกรรมที่ 1" : "Activity 1"}</span>
+          <button
+            type="button"
+            className="resetprog"
+            onClick={() => {
+              const ok = window.confirm(
+                lang === "th"
+                  ? "ล้างความคืบหน้าทุกรอบ (รอบที่ปลดล็อก · บทที่อ่าน · บทที่เลือก) แล้วเริ่มใหม่?"
+                  : "Clear all round progress and start over?",
+              );
+              if (!ok) return;
+              resetSession();
+            }}
+          >
+            {lang === "th" ? "รีเซ็ตความคืบหน้า" : "Reset progress"}
+          </button>
           <div className="langbar" role="group" aria-label="Language">
-            <button className={lang === "th" ? "on" : ""} onClick={() => setLang("th")}>ไทย</button>
-            <button className={lang === "en" ? "on" : ""} onClick={() => setLang("en")}>EN</button>
+            <button type="button" className={lang === "th" ? "on" : ""} onClick={() => setLang("th")}>ไทย</button>
+            <button type="button" className={lang === "en" ? "on" : ""} onClick={() => setLang("en")}>EN</button>
           </div>
         </div>
 
@@ -987,7 +1969,7 @@ export default function RoundRoleViewer() {
             <span>{lang === "th" ? "เลือกบท" : "Select role"}</span>
           </div>
           <span className="step-line" />
-          <div className={`step${activeRole ? " done" : selectedRole ? " active" : ""}`}>
+          <div className={`step${activeRole || docReadForSelection ? " done" : selectedRole ? " active" : ""}`}>
             <span className="step-num">3</span>
             <span>{lang === "th" ? "เปิดเอกสาร" : "Open document"}</span>
           </div>
@@ -997,10 +1979,11 @@ export default function RoundRoleViewer() {
           <div className="roundbar">
             {ROUNDS.map((r) => {
               const locked = r.id > unlocked;
+              const played = (visited[r.id] || []).length > 0;
               return (
                 <button
                   key={r.id}
-                  className={`roundtab${roundId === r.id ? " on" : ""}${locked ? " locked" : ""}`}
+                  className={`roundtab${roundId === r.id ? " on" : ""}${locked ? " locked" : ""}${played ? " played" : ""}`}
                   onClick={() => pickRound(r.id)}
                   disabled={locked}
                   aria-disabled={locked}
@@ -1008,6 +1991,7 @@ export default function RoundRoleViewer() {
                   <div className="roundtab-top">
                     <span className="roundnum">{locked ? "🔒" : r.id}</span>
                     <span>{lang === "th" ? `รอบที่ ${r.id}` : `Round ${r.id}`}</span>
+                    {played && <span className="playedmark" title={lang === "th" ? "เล่นแล้ว" : "Played"}>✓ {lang === "th" ? "เล่นแล้ว" : "Played"}</span>}
                   </div>
                   <small>{L(r.subtitle, lang)}</small>
                 </button>
@@ -1018,10 +2002,9 @@ export default function RoundRoleViewer() {
 
         <main className="docmain">
           <div className="sectionhead">
-          <h2>{L(round.title, lang)}</h2>
-        </div>
-
-
+            <h2>{L(round.title, lang)}</h2>
+            <p className="sectionsub">{L(round.subtitle, lang)}</p>
+          </div>
 
         <div className="grid">
           {round.roles.map((role) => {
@@ -1030,7 +2013,7 @@ export default function RoundRoleViewer() {
             return (
               <div key={role.id} className={`card${selected ? " sel" : ""}`} style={{ "--accent": `var(--${role.tone})`, "--soft": `var(--soft-${role.tone})` }}>
                 <div className="strip" />
-                <button className="card-main" onClick={() => { if (!round.available) return; setSelectedRole(role.id); }}>
+                <button type="button" className="card-main" onClick={() => pickRole(role.id)}>
                   <div className="cardhead">
                     <span className="rolebadge" aria-hidden="true">{role.id}</span>
                     <span className="chip">{L(role.code, lang)}</span>
@@ -1049,15 +2032,40 @@ export default function RoundRoleViewer() {
           })}
         </div>
 
-        <div className="openrow">
-          <button
-            className={`openbtn${round.available && selectedRoleObj ? " ready" : ""}`}
-            disabled={!round.available || !selectedRoleObj}
-            onClick={() => { if (selectedRoleObj) setConfirmRole(selectedRoleObj); }}
-          >
-            {lang === "th" ? "เปิดเอกสาร →" : "Open document →"}
-          </button>
-        </div>
+        {(() => {
+          const showFinish = readIds.length > 0 && roundId < ROUNDS.length && roundId + 1 > unlocked;
+          return (
+            <div className="openrow">
+              <div className={`openrow-bar${showFinish ? " openrow-bar--split" : ""}`}>
+                <button
+                  type="button"
+                  className={`openbtn primary${round.available && selectedRoleObj ? " ready" : ""}`}
+                  disabled={!round.available || !selectedRoleObj}
+                  onClick={() => { if (selectedRoleObj) setConfirmRole(selectedRoleObj); }}
+                >
+                  {lang === "th" ? "เปิดเอกสาร →" : "Open document →"}
+                </button>
+                {showFinish && (
+                  <button
+                    type="button"
+                    className="openbtn finish"
+                    onClick={finishRoundAndGoNext}
+                  >
+                    {lang === "th" ? "เสร็จรอบนี้ · ไปรอบถัดไป →" : "Round complete · go to next →"}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        {allRoundsPlayed && (
+          <div className="answersrow">
+            <button className="answersbtn" onClick={() => setShowAnswers(true)}>
+              {lang === "th" ? "ดูเฉลย · แจกหลังจบทั้ง 4 รอบ →" : "View model answers · after all 4 rounds →"}
+            </button>
+          </div>
+        )}
 
         {!round.available && (
           <div className="notice">
@@ -1102,7 +2110,41 @@ export default function RoundRoleViewer() {
             onClose={() => setActiveRole(null)}
           />
         )}
+
+        {showAnswers && (
+          <Answers lang={lang} onLang={setLang} onClose={() => setShowAnswers(false)} />
+        )}
       </div>
     </div>
   );
+}
+
+export default function RoundRoleViewer() {
+  const [lang, setLang] = useState(rrReadLang);
+  const [screen, setScreen] = useState("home");
+  usePromptFonts();
+
+  useEffect(() => {
+    rrClearProgress();
+  }, []);
+
+  const setLangPersist = (l) => {
+    setLang(l);
+    rrStorageSet(RR_STORE_LANG, l);
+  };
+
+  if (screen === "home") {
+    return (
+      <Home
+        lang={lang}
+        onLang={setLangPersist}
+        onStart={() => setScreen("a1")}
+        onStart2={() => setScreen("a2")}
+      />
+    );
+  }
+  if (screen === "a2") {
+    return <Activity2 lang={lang} onLang={setLangPersist} onHome={() => setScreen("home")} />;
+  }
+  return <Activity1View lang={lang} setLang={setLangPersist} onHome={() => setScreen("home")} />;
 }

@@ -80,6 +80,7 @@ const ElevatePretestPosttestEditorPage = lazy(() => import('./components/Elevate
 const ElevatePretestPosttestFormPage = lazy(() => import('./components/ElevatePretestPosttestFormPage'));
 const ElevatePretestPosttestDashboardPage = lazy(() => import('./components/ElevatePretestPosttestDashboardPage'));
 const ActivityRegistrationPage = lazy(() => import('./components/ActivityRegistrationPage'));
+const RandomGiftPage = lazy(() => import('./components/Random_gift'));
 const LinkVaultPage = lazy(() => import('./components/LinkVaultPage'));
 
 function cleanupArOverlays(): void {
@@ -475,6 +476,17 @@ const App: React.FC = () => {
           <Route path="/event-registration" element={<ActivityRegistrationPage />} />
           <Route path="/register-activity" element={<ActivityRegistrationPage />} />
           <Route path="*" element={<Navigate to="/activity-registration" replace />} />
+        </Routes>
+      </Suspense>
+    );
+  }
+
+  if (pathname.startsWith('/random-gift')) {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/random-gift" element={<RandomGiftPage />} />
+          <Route path="*" element={<Navigate to="/random-gift" replace />} />
         </Routes>
       </Suspense>
     );
