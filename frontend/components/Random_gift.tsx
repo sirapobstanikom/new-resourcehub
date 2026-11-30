@@ -276,35 +276,71 @@ export default function RandomGilfPage() {
 
   const countLabel = participantCount === null ? '…' : `${participantCount} / ${TARGET}`;
   const slotsLeft = participantCount === null ? null : Math.max(0, TARGET - participantCount);
+  const progressPct =
+    participantCount !== null ? Math.min(100, Math.round((participantCount / TARGET) * 100)) : 0;
 
   return (
-    <div className="md-page min-h-dvh">
-      <header className="border-b border-[#D6D4CC] bg-white/80 px-4 py-4 backdrop-blur">
-        <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
-          <Link to="/" className="flex items-center gap-2">
-            <BrandLogo className="text-[22px]" />
+    <div className="md-page flex min-h-dvh min-h-[100dvh] flex-col">
+      <header
+        className="sticky top-0 z-20 shrink-0 border-b border-[#D6D4CC] bg-white/90 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-4"
+        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
+      >
+        <div className="mx-auto flex max-w-lg items-center justify-between gap-2">
+          <Link
+            to="/"
+            className="flex min-h-[44px] min-w-[44px] touch-manipulation items-center gap-2 rounded-lg active:opacity-80"
+          >
+            <BrandLogo className="text-[20px] sm:text-[22px]" />
           </Link>
-          <span className="text-xs font-bold text-gray-500">Secret Match · สุ่มของขวัญ</span>
+          <span className="max-w-[48%] text-right text-[10px] font-bold leading-tight text-gray-500 sm:max-w-none sm:text-xs">
+            <span className="hidden sm:inline">Secret Match · </span>สุ่มของขวัญ
+          </span>
         </div>
       </header>
 
-      <main className="mx-auto max-w-lg px-4 py-8">
-        <div className="md-card rounded-3xl p-6 sm:p-8">
-          <h1 className="text-xl font-bold text-gray-900">ลงทะเบียนสุ่มของขวัญ</h1>
-          <p className="mt-2 text-sm leading-relaxed text-gray-600">
+      <main
+        className="mx-auto w-full max-w-lg flex-1 px-3 pt-4 sm:px-4 sm:py-8"
+        style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+      >
+        <div className="md-card rounded-2xl p-4 sm:rounded-3xl sm:p-8">
+          <h1 className="text-lg font-bold leading-snug text-gray-900 sm:text-xl">ลงทะเบียนสุ่มของขวัญ</h1>
+          <p className="mt-2 text-sm leading-relaxed text-gray-600 sm:text-[15px]">
             กรอกอีเมลและรายละเอียดที่อยากให้คู่สุ่มรู้ (ไซส์ สิ่งที่ชอบ/ไม่ชอบ ฯลฯ) เมื่อครบ{' '}
-            <strong>{TARGET} คน</strong> ระบบจะสุ่มแบบไม่มีใครได้ตัวเอง แล้วส่งรายละเอียดให้ทางอีเมล (งบประมาณ 300 บาท)
+            <strong>{TARGET} คน</strong> ระบบจะสุ่มแบบไม่มีใครได้ตัวเอง แล้วส่งรายละเอียดให้ทางอีเมล (งบประมาณ
+            300&nbsp;บาท)
           </p>
 
-          <div className="mt-5 rounded-2xl border border-yellow-400/40 bg-yellow-50/80 px-4 py-3">
-            <p className="text-sm font-bold text-gray-900">สมัครแล้ว {countLabel} คน</p>
+          <div className="mt-4 rounded-2xl border border-yellow-400/40 bg-yellow-50/80 px-3.5 py-3 sm:mt-5 sm:px-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-sm font-bold text-gray-900 sm:text-base">สมัครแล้ว {countLabel} คน</p>
+              {slotsLeft !== null && !completed && (
+                <span className="shrink-0 text-xs font-semibold text-amber-900/80">
+                  {slotsLeft > 0 ? `เหลือ ${slotsLeft}` : 'ครบแล้ว'}
+                </span>
+              )}
+            </div>
+            <div
+              className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-yellow-200/70"
+              role="progressbar"
+              aria-valuenow={participantCount ?? 0}
+              aria-valuemin={0}
+              aria-valuemax={TARGET}
+              aria-label="ความคืบหน้าการสมัคร"
+            >
+              <div
+                className="h-full rounded-full bg-[#F5C400] transition-[width] duration-500 ease-out"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
             {slotsLeft !== null && !completed && slotsLeft > 0 && (
-              <p className="mt-1 text-xs text-gray-600">เหลืออีก {slotsLeft} ที่</p>
+              <p className="mt-2 text-xs text-gray-600">เหลืออีก {slotsLeft} ที่ว่าง</p>
             )}
             {completed && (
-              <p className="mt-1 text-xs font-semibold text-emerald-800">รอบนี้สุ่มและส่งอีเมลครบแล้ว</p>
+              <p className="mt-2 text-xs font-semibold text-emerald-800 sm:text-sm">รอบนี้สุ่มและส่งอีเมลครบแล้ว</p>
             )}
-            {sending && <p className="mt-2 text-xs font-medium text-blue-800">กำลังสุ่มและส่งอีเมล…</p>}
+            {sending && (
+              <p className="mt-2 text-xs font-medium text-blue-800 sm:text-sm">กำลังสุ่มและส่งอีเมล…</p>
+            )}
           </div>
 
           {submitted && !completed && (
@@ -313,7 +349,7 @@ export default function RandomGilfPage() {
 
           {message && (
             <p
-              className={`mt-4 rounded-xl px-3 py-2 text-sm font-medium ${
+              className={`mt-4 break-words rounded-xl px-3 py-2.5 text-[13px] font-medium leading-relaxed sm:text-sm ${
                 message.type === 'error'
                   ? 'bg-red-50 text-red-800'
                   : message.type === 'success'
@@ -326,16 +362,18 @@ export default function RandomGilfPage() {
             </p>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4 sm:mt-6">
             <div>
-              <label htmlFor="rg-email" className="mb-1 block text-sm font-semibold text-gray-800">
+              <label htmlFor="rg-email" className="mb-1.5 block text-sm font-semibold text-gray-800">
                 อีเมล
               </label>
               <input
                 id="rg-email"
                 type="email"
+                inputMode="email"
                 autoComplete="email"
-                className="md-input w-full"
+                enterKeyHint="next"
+                className="md-input w-full min-h-[48px] touch-manipulation text-base"
                 value={email}
                 onChange={(ev) => setEmail(ev.target.value)}
                 disabled={submitting || completed || (participantCount !== null && participantCount >= TARGET)}
@@ -343,12 +381,12 @@ export default function RandomGilfPage() {
               />
             </div>
             <div>
-              <label htmlFor="rg-details" className="mb-1 block text-sm font-semibold text-gray-800">
+              <label htmlFor="rg-details" className="mb-1.5 block text-sm font-semibold text-gray-800">
                 รายละเอียดของขวัญ / คำใบ้
               </label>
               <textarea
                 id="rg-details"
-                className="md-input w-full min-h-[120px] resize-y"
+                className="md-input w-full min-h-[min(40vh,160px)] resize-y touch-manipulation text-base leading-relaxed sm:min-h-[120px]"
                 value={details}
                 onChange={(ev) => setDetails(ev.target.value)}
                 disabled={submitting || completed || (participantCount !== null && participantCount >= TARGET)}
@@ -357,7 +395,7 @@ export default function RandomGilfPage() {
             </div>
             <button
               type="submit"
-              className="md-btn-primary w-full !rounded-xl disabled:opacity-50"
+              className="md-btn-primary w-full min-h-[48px] touch-manipulation !rounded-xl text-base active:scale-[0.98] disabled:opacity-50 sm:text-sm"
               disabled={
                 submitting ||
                 sending ||
@@ -373,7 +411,7 @@ export default function RandomGilfPage() {
           {!completed && participantCount === TARGET && (
             <button
               type="button"
-              className="mt-3 w-full rounded-xl border border-[#D6D4CC] bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+              className="mt-3 min-h-[48px] w-full touch-manipulation rounded-xl border border-[#D6D4CC] bg-white px-4 py-3 text-sm font-semibold text-gray-800 active:bg-gray-100 disabled:opacity-50 sm:py-2.5 sm:hover:bg-gray-50"
               disabled={sending}
               onClick={() => void invokeSendMatches()}
             >
