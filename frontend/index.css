@@ -51,35 +51,6 @@
     overflow-x: hidden;
     overflow-y: visible;
   }
-
-  /* Random gift — เต็มความกว้างจอมือถือ (กัน iframe / viewport ผิดแล้วหน้าย่อ) */
-  html.rg-active,
-  body.rg-active {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-  body.rg-active #root {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    min-height: 100dvh;
-  }
-  .rg-page {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-  }
-  @media (max-width: 639px) {
-    .rg-main {
-      max-width: none;
-    }
-    .rg-card {
-      border-radius: 0;
-      min-height: calc(100dvh - 3.5rem);
-    }
-  }
 }
 
 /* Typography override (เฉพาะหน้า evaluation/innoclub เท่านั้น) */
