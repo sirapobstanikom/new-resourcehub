@@ -10,8 +10,9 @@
     "dev": "npm run dev -w frontend",
     "build": "npm run build -w frontend",
     "preview": "npm run preview -w frontend",
-    "supabase:login": "supabase login",
-    "supabase:link": "cd backend && supabase link --project-ref axaasphuaaadzjoffznj",
-    "supabase:deploy": "cd backend && supabase functions deploy notify-admin-signup --no-verify-jwt && supabase functions deploy approve-admin --no-verify-jwt && supabase functions deploy admin-login --no-verify-jwt && supabase functions deploy send-matches --no-verify-jwt"
+    "supabase:login": "npx supabase login",
+    "supabase:link": "npx supabase link --project-ref axaasphuaaadzjoffznj --workdir backend",
+    "supabase:deploy:send-matches": "npx supabase functions deploy send-matches --no-verify-jwt --workdir backend",
+    "supabase:deploy": "npx supabase functions deploy notify-admin-signup --no-verify-jwt --workdir backend && npx supabase functions deploy approve-admin --no-verify-jwt --workdir backend && npx supabase functions deploy admin-login --no-verify-jwt --workdir backend && npx supabase functions deploy send-matches --no-verify-jwt --workdir backend"
   }
 }

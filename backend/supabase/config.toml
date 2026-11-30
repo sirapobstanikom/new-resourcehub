@@ -1,0 +1,5 @@
+# โปรเจกต์ Supabase (random-gift / send-matches)
+project_id = "axaasphuaaadzjoffznj"
+
+[functions.send-matches]
+verify_jwt = false

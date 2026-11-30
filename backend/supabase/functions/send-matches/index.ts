@@ -2,6 +2,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import nodemailer from 'npm:nodemailer@6'
 
 const TARGET = 18
+/** หน่วงระหว่างฉบับ (ms) — ปรับได้ด้วย secret SEND_DELAY_MS */
+const DEFAULT_SEND_DELAY_MS = 1500
 
 type Participant = { id: string; email: string; details: string }
 type Assignment = { id: string; recipient_email: string; message: string }
@@ -32,6 +34,17 @@ function derange(size: number): number[] {
     if (order.every((senderIndex, i) => senderIndex !== i)) return order
   }
   return Array.from({ length: size }, (_, i) => (i + 1) % size)
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function sendDelayMs(): number {
+  const raw = Deno.env.get('SEND_DELAY_MS')
+  if (!raw) return DEFAULT_SEND_DELAY_MS
+  const n = Number(raw)
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, 10_000) : DEFAULT_SEND_DELAY_MS
 }
 
 Deno.serve(async (req: Request) => {
@@ -137,37 +150,50 @@ Deno.serve(async (req: Request) => {
     auth: { user: gmailUser, pass: gmailAppPassword },
   })
 
-  const results = await Promise.allSettled(
-    pending.map(async (assignment: Assignment) => {
-      await transporter.sendMail({
-        from: `"Secret Match" <${gmailUser}>`,
-        to: assignment.recipient_email,
-        subject: '🎁 รายละเอียดที่สุ่มให้คุณ (กรุณารักษาความลับ)',
-        text:
-          `สวัสดีครับ/ค่ะ,\n\n` +
-          `นี่คือรายละเอียดที่ระบบสุ่มมาให้คุณ:\n\n` +
-          `--------------------------------\n` +
-          `${assignment.message}\n` +
-          `--------------------------------\n\n` +
-          `💰 งบประมาณที่กำหนด: 300 บาท\n\n` +
-          `ระบบไม่ได้ระบุว่าข้อมูลนี้มาจากใคร กรุณารักษาความลับและสนุกกับการสุ่มนะครับ 🎉\n`,
-      })
-    }),
-  )
+  const delayMs = sendDelayMs()
+  let sentCount = 0
+  let failedCount = 0
+  const failureReasons: string[] = []
 
-  const sentIds = results
-    .map((result, i) => (result.status === 'fulfilled' ? pending[i].id : null))
-    .filter((id): id is string => id !== null)
+  for (let i = 0; i < pending.length; i++) {
+    if (i > 0) await sleep(delayMs)
 
-  if (sentIds.length > 0) {
+    const assignment = pending[i] as Assignment
+    const mailOptions = {
+      from: `"Secret Match" <${gmailUser}>`,
+      to: assignment.recipient_email,
+      subject: '🎁 รายละเอียดที่สุ่มให้คุณ (กรุณารักษาความลับ)',
+      text:
+        `สวัสดีครับ/ค่ะ,\n\n` +
+        `นี่คือรายละเอียดที่ระบบสุ่มมาให้คุณ:\n\n` +
+        `--------------------------------\n` +
+        `${assignment.message}\n` +
+        `--------------------------------\n\n` +
+        `💰 งบประมาณที่กำหนด: 300 บาท\n\n` +
+        `ระบบไม่ได้ระบุว่าข้อมูลนี้มาจากใคร กรุณารักษาความลับและสนุกกับการสุ่มนะครับ 🎉\n`,
+    }
+
+    try {
+      await transporter.sendMail(mailOptions)
+    } catch (err) {
+      failedCount++
+      const reason = err instanceof Error ? err.message : String(err)
+      failureReasons.push(`${assignment.recipient_email}: ${reason}`)
+      console.error('[send-matches] SMTP failed:', assignment.recipient_email, reason)
+      continue
+    }
+
     const { error: updateError } = await supabase
       .from('assignments')
       .update({ email_sent_at: new Date().toISOString() })
-      .in('id', sentIds)
+      .eq('id', assignment.id)
     if (updateError) {
-      await finish()
-      return json({ error: 'update_sent_error' }, 500)
+      failedCount++
+      failureReasons.push(`${assignment.recipient_email}: update_db`)
+      console.error('[send-matches] DB update failed:', assignment.id, updateError.message)
+      continue
     }
+    sentCount++
   }
 
   const { count: remaining, error: countError } = await supabase
@@ -192,9 +218,10 @@ Deno.serve(async (req: Request) => {
 
   return json({
     ok: true,
-    sent: sentIds.length,
+    sent: sentCount,
     total: pending.length,
-    failed: pending.length - sentIds.length,
+    failed: failedCount,
     completed,
+    ...(failureReasons.length > 0 ? { failureReasons } : {}),
   })
 })

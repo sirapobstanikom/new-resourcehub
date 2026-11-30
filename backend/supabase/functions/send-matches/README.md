@@ -28,6 +28,7 @@ npm run supabase:deploy
 
 - `GMAIL_USER`
 - `GMAIL_APP_PASSWORD`
+- `SEND_DELAY_MS` (ไม่บังคับ, ค่าเริ่มต้น `1500` — หน่วงมิลลิวินาทีระหว่างแต่ละฉบับ)
 
 ( `SUPABASE_URL` และ `SUPABASE_SERVICE_ROLE_KEY` มีให้โดย Supabase อยู่แล้ว)
 
