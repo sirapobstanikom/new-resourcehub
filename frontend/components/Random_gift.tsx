@@ -53,12 +53,13 @@ type CountFetchResult = {
 };
 
 function resolveParticipantCount(fetched: CountFetchResult, drawCount: number | null | undefined): number | null {
-  const drawN = parseParticipantCount(drawCount);
   const rpcN = fetched.source === 'rpc' ? fetched.count : null;
-  const fallbackN = fetched.source === 'fallback' ? fetched.count : null;
+  if (rpcN !== null) return rpcN;
 
-  const candidates = [rpcN, drawN, fallbackN].filter((n): n is number => n !== null);
-  if (candidates.length > 0) return Math.max(...candidates);
+  const drawN = parseParticipantCount(drawCount);
+  if (drawN !== null) return drawN;
+
+  if (fetched.source === 'fallback' && fetched.count !== null) return fetched.count;
   return null;
 }
 
@@ -112,11 +113,8 @@ export default function RandomGilfPage() {
       fetchParticipantCount(),
       supabase.from('draws').select('status, completed_at, recipient_count').eq('id', 1).maybeSingle(),
     ]);
-    setParticipantCount((prev) => {
-      const resolved = resolveParticipantCount(countResult, drawRow?.recipient_count);
-      if (resolved === null) return prev;
-      return Math.max(prev ?? 0, resolved);
-    });
+    const resolved = resolveParticipantCount(countResult, drawRow?.recipient_count);
+    if (resolved !== null) setParticipantCount(resolved);
     if (!drawErr && drawRow) setDraw(drawRow as DrawRow);
   }, []);
 
