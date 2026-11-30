@@ -219,6 +219,15 @@ export default function RandomGilfPage() {
     void tryStartSendIfReady();
   }, [tryStartSendIfReady]);
 
+  useEffect(() => {
+    document.documentElement.classList.add('rg-active');
+    document.body.classList.add('rg-active');
+    return () => {
+      document.documentElement.classList.remove('rg-active');
+      document.body.classList.remove('rg-active');
+    };
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
@@ -280,12 +289,16 @@ export default function RandomGilfPage() {
     participantCount !== null ? Math.min(100, Math.round((participantCount / TARGET) * 100)) : 0;
 
   return (
-    <div className="md-page flex min-h-dvh min-h-[100dvh] flex-col">
+    <div className="rg-page md-page flex min-h-[100dvh] w-full min-w-0 flex-col overflow-x-hidden">
       <header
-        className="sticky top-0 z-20 shrink-0 border-b border-[#D6D4CC] bg-white/90 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-4"
-        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
+        className="sticky top-0 z-20 w-full shrink-0 border-b border-[#D6D4CC] bg-white px-3 py-3 sm:bg-white/90 sm:backdrop-blur-sm sm:px-4 sm:py-4"
+        style={{
+          paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
+          paddingLeft: 'max(0.75rem, env(safe-area-inset-left))',
+          paddingRight: 'max(0.75rem, env(safe-area-inset-right))',
+        }}
       >
-        <div className="mx-auto flex max-w-lg items-center justify-between gap-2">
+        <div className="mx-auto flex w-full max-w-lg min-w-0 items-center justify-between gap-2">
           <Link
             to="/"
             className="flex min-h-[44px] min-w-[44px] touch-manipulation items-center gap-2 rounded-lg active:opacity-80"
@@ -299,12 +312,18 @@ export default function RandomGilfPage() {
       </header>
 
       <main
-        className="mx-auto w-full max-w-lg flex-1 px-3 pt-4 sm:px-4 sm:py-8"
-        style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+        className="rg-main mx-auto w-full min-w-0 max-w-lg flex-1 pt-0 sm:px-4 sm:py-8"
+        style={{
+          paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
+          paddingLeft: 'max(0px, env(safe-area-inset-left))',
+          paddingRight: 'max(0px, env(safe-area-inset-right))',
+        }}
       >
-        <div className="md-card rounded-2xl p-4 sm:rounded-3xl sm:p-8">
-          <h1 className="text-lg font-bold leading-snug text-gray-900 sm:text-xl">ลงทะเบียนสุ่มของขวัญ</h1>
-          <p className="mt-2 text-sm leading-relaxed text-gray-600 sm:text-[15px]">
+        <div className="rg-card md-card w-full border-x-0 border-t-0 p-4 shadow-none sm:rounded-3xl sm:border sm:p-8 sm:shadow-[0_1px_3px_rgba(0,0,0,0.06),0_10px_28px_rgba(0,0,0,0.08)]">
+          <h1 className="text-[1.35rem] font-bold leading-snug text-gray-900 sm:text-xl">
+            ลงทะเบียนสุ่มของขวัญ
+          </h1>
+          <p className="mt-2.5 text-[15px] leading-relaxed text-gray-600 sm:text-[15px]">
             กรอกอีเมลและรายละเอียดที่อยากให้คู่สุ่มรู้ (ไซส์ สิ่งที่ชอบ/ไม่ชอบ ฯลฯ) เมื่อครบ{' '}
             <strong>{TARGET} คน</strong> ระบบจะสุ่มแบบไม่มีใครได้ตัวเอง แล้วส่งรายละเอียดให้ทางอีเมล (งบประมาณ
             300&nbsp;บาท)
