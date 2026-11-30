@@ -6,10 +6,11 @@ const TARGET = 18
 type Participant = { id: string; email: string; details: string }
 type Assignment = { id: string; recipient_email: string; message: string }
 
-const corsHeaders = {
+const corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Max-Age': '86400',
 }
 
 function json(body: unknown, status = 200): Response {
@@ -34,7 +35,9 @@ function derange(size: number): number[] {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders })
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { status: 200, headers: corsHeaders })
+  }
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
 
   // ใช้ service_role เพราะต้องอ่าน participants/assignments ที่ anon อ่านไม่ได้

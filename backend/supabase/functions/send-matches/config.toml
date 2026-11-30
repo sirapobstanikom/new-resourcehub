@@ -1,0 +1,2 @@
+# ให้เบราว์เซอร์ (anon) เรียกได้ — ถ้าเป็น true, OPTIONS preflight จะโดน 401 แล้ว CORS error
+verify_jwt = false

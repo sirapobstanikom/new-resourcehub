@@ -133,7 +133,13 @@ export default function RandomGilfPage() {
     await refreshStats();
 
     if (error) {
-      setMessage({ type: 'error', text: error.message || 'เรียก send-matches ไม่สำเร็จ' });
+      const corsLike = /failed to fetch|cors|network/i.test(error.message || '');
+      setMessage({
+        type: 'error',
+        text: corsLike
+          ? 'เรียก send-matches ไม่ได้ (มักยังไม่ได้ deploy Edge Function หรือ deploy โดยไม่มี --no-verify-jwt) — ดู backend/supabase/functions/send-matches/README.md'
+          : error.message || 'เรียก send-matches ไม่สำเร็จ',
+      });
       return null;
     }
 
