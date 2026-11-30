@@ -46,11 +46,27 @@ function parseParticipantCount(raw: unknown): number | null {
   return null;
 }
 
-async function fetchParticipantCount(): Promise<{ count: number | null; error?: string }> {
+type CountFetchResult = {
+  count: number | null;
+  source: 'rpc' | 'fallback' | 'none';
+  error?: string;
+};
+
+function resolveParticipantCount(fetched: CountFetchResult, drawCount: number | null | undefined): number | null {
+  const drawN = parseParticipantCount(drawCount);
+  const rpcN = fetched.source === 'rpc' ? fetched.count : null;
+  const fallbackN = fetched.source === 'fallback' ? fetched.count : null;
+
+  const candidates = [rpcN, drawN, fallbackN].filter((n): n is number => n !== null);
+  if (candidates.length > 0) return Math.max(...candidates);
+  return null;
+}
+
+async function fetchParticipantCount(): Promise<CountFetchResult> {
   const { data, error } = await supabase.rpc('random_gift_participant_count');
   if (!error) {
     const count = parseParticipantCount(data);
-    if (count !== null) return { count };
+    if (count !== null) return { count, source: 'rpc' };
   }
 
   const rpcMissing =
@@ -60,13 +76,12 @@ async function fetchParticipantCount(): Promise<{ count: number | null; error?: 
       error.code === '42883');
 
   if (!rpcMissing) {
-    return { count: null, error: error?.message || 'นับจำนวนไม่สำเร็จ' };
+    return { count: null, source: 'none', error: error?.message || 'นับจำนวนไม่สำเร็จ' };
   }
 
-  // สำรอง: ถ้ายังไม่ได้รันฟังก์ชันใน Supabase (มักได้ 0 เพราะ RLS บล็อก SELECT แถว)
   const { count, error: headErr } = await supabase.from('participants').select('id', { count: 'exact', head: true });
-  if (headErr) return { count: null, error: headErr.message };
-  return { count: count ?? 0 };
+  if (headErr) return { count: null, source: 'none', error: headErr.message };
+  return { count: count ?? 0, source: 'fallback' };
 }
 
 function mapSendError(payload: SendMatchesResult | null, fallback?: string): string {
@@ -97,7 +112,11 @@ export default function RandomGilfPage() {
       fetchParticipantCount(),
       supabase.from('draws').select('status, completed_at, recipient_count').eq('id', 1).maybeSingle(),
     ]);
-    if (countResult.count !== null) setParticipantCount(countResult.count);
+    setParticipantCount((prev) => {
+      const resolved = resolveParticipantCount(countResult, drawRow?.recipient_count);
+      if (resolved === null) return prev;
+      return Math.max(prev ?? 0, resolved);
+    });
     if (!drawErr && drawRow) setDraw(drawRow as DrawRow);
   }, []);
 
@@ -166,8 +185,17 @@ export default function RandomGilfPage() {
 
   useEffect(() => {
     void refreshStats();
-    const poll = window.setInterval(() => void refreshStats(), 8000);
-    return () => window.clearInterval(poll);
+    const poll = window.setInterval(() => void refreshStats(), 4000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refreshStats();
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(poll);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [refreshStats]);
 
   useEffect(() => {
@@ -237,6 +265,7 @@ export default function RandomGilfPage() {
       type: 'success',
       text: 'ลงทะเบียนแล้ว — เมื่อครบ 18 คน ระบบจะสุ่มและส่งรายละเอียดไปที่อีเมลของคุณโดยอัตโนมัติ',
     });
+    await new Promise((r) => window.setTimeout(r, 250));
     await refreshStats();
     void tryStartSendIfReady();
   };

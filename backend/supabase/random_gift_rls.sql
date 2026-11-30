@@ -45,8 +45,33 @@ insert into public.draws (id, status, recipient_count)
 values (1, 'open', 0)
 on conflict (id) do nothing;
 
+-- อัปเดต draws.recipient_count ให้หน้าเว็บอ่านได้แม้ไม่มี RPC (หลัง INSERT/DELETE)
+create or replace function public.random_gift_sync_draw_count()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.draws
+  set recipient_count = (select count(*)::integer from public.participants)
+  where id = 1;
+  return coalesce(new, old);
+end;
+$$;
+
+drop trigger if exists random_gift_participants_sync_draw on public.participants;
+create trigger random_gift_participants_sync_draw
+  after insert or delete on public.participants
+  for each row
+  execute function public.random_gift_sync_draw_count();
+
+update public.draws d
+set recipient_count = (select count(*)::integer from public.participants)
+where d.id = 1;
+
 -- ให้ PostgREST เห็นฟังก์ชันใหม่ทันที (ถ้า error ข้ามได้)
 notify pgrst, 'reload schema';
 
--- Realtime: เปิดถ้ายังไม่ได้เปิด (ถ้า error ว่า already member ให้ข้าม)
--- alter publication supabase_realtime add table public.draws;
+-- Realtime ให้ทุกเบราว์เซอร์เห็นตัวเลขขยับเมื่อมีคนลงทะเบียน (อ่านจาก draws)
+alter publication supabase_realtime add table public.draws;
