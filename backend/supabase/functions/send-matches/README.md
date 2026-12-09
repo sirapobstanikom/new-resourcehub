@@ -1,6 +1,6 @@
 # send-matches (Secret Match / random-gift)
 
-Edge Function สุ่มคู่ของขวัญและส่งอีเมลเมื่อครบ 18 คน
+Edge Function สุ่มคู่ของขวัญและส่งอีเมลเมื่อครบ 16 คน
 
 ## Deploy (จำเป็น — ต้องปิด JWT verify)
 

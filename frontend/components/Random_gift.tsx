@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import BrandLogo from './BrandLogo';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
-const TARGET = 18;
+const TARGET = 16;
 const DETAILS_MIN_LENGTH = 10;
 
 type DrawRow = {
@@ -29,7 +29,7 @@ const SEND_ERROR_TH: Record<string, string> = {
   method_not_allowed: 'คำขอไม่ถูกต้อง',
   lock_error: 'ล็อกระบบสุ่มไม่สำเร็จ ลองใหม่อีกครั้ง',
   load_participants_error: 'โหลดรายชื่อไม่สำเร็จ',
-  not_enough_participants: 'ยังสมัครไม่ครบ 18 คน',
+  not_enough_participants: `ยังสมัครไม่ครบ ${TARGET} คน`,
   load_assignments_error: 'โหลดผลสุ่มไม่สำเร็จ',
   save_assignments_error: 'บันทึกผลสุ่มไม่สำเร็จ',
   load_pending_error: 'โหลดรายการอีเมลที่ค้างไม่สำเร็จ',
@@ -268,7 +268,7 @@ export default function RandomGilfPage() {
     setParticipantCount((prev) => Math.min(TARGET, (prev ?? 0) + 1));
     setMessage({
       type: 'success',
-      text: 'ลงทะเบียนแล้ว — เมื่อครบ 18 คน ระบบจะสุ่มและส่งรายละเอียดไปที่อีเมลของคุณโดยอัตโนมัติ',
+      text: `ลงทะเบียนแล้ว — เมื่อครบ ${TARGET} คน ระบบจะสุ่มและส่งรายละเอียดไปที่อีเมลของคุณโดยอัตโนมัติ`,
     });
     await new Promise((r) => window.setTimeout(r, 250));
     await refreshStats();

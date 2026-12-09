@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import nodemailer from 'npm:nodemailer@6'
 
-const TARGET = 18
+const TARGET = 16
 /** หน่วงระหว่างฉบับ (ms) — ปรับได้ด้วย secret SEND_DELAY_MS */
 const DEFAULT_SEND_DELAY_MS = 1500
 
