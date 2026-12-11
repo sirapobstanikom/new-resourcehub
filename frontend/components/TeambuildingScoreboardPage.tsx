@@ -11,9 +11,10 @@ import {
   type TeambuildingTeam,
 } from '../lib/teambuilding';
 
-const HINO_LOGO = 'https://www.hinomanufacturing.co.th/th/_content_images/website/logo.png?vs=20260124080023';
-const HINO_RED = '#CC0000';
-const HINO_GRAY = '#4D4D4D';
+const HITACHI_LOGO =
+  'https://upload.wikimedia.org/wikipedia/commons/e/e7/Logo_HITACHI_%28Japan%29.png';
+const HITACHI_RED = '#E60027';
+const HITACHI_GRAY = '#4D4D4D';
 
 const RANK_MASCOTS: Record<1 | 2 | 3, string> = {
   1: '/images/teambuilding/rank-mascot-1.jpg',
@@ -191,7 +192,7 @@ function useScoreboardAudio() {
 }
 
 const FIREWORK_COLORS = [
-  '#CC0000',
+  '#E60027',
   '#FFD700',
   '#FF6B35',
   '#FF4D4D',
@@ -276,20 +277,21 @@ function ShowcaseIdle({
             ['--y' as string]: `${10 + ((i * 47) % 70)}%`,
             ['--d' as string]: `${2.4 + (i % 5) * 0.55}s`,
             ['--delay' as string]: `${(i % 8) * 0.28}s`,
-            background: teams[i % Math.max(teams.length, 1)]?.color || HINO_RED,
+            background: teams[i % Math.max(teams.length, 1)]?.color || HITACHI_RED,
           }}
           aria-hidden
         />
       ))}
 
       <div className="relative z-10 flex flex-col items-center px-[4vw] text-center">
-        <div className="hino-show-logo-wrap mb-[2.2vh]">
-          <img src={HINO_LOGO} alt="Hino" className="hino-show-logo h-[min(9vh,12vw)] w-auto object-contain" />
+        <div className="hino-show-logo-wrap mb-[2.4vh]">
+          <img
+            src={HITACHI_LOGO}
+            alt="Hitachi"
+            className="hino-show-logo h-[min(20vh,30vw)] w-auto max-w-[min(88vw,680px)] object-contain"
+          />
         </div>
-        <p className="hino-show-eyebrow text-[clamp(0.7rem,1.25vw,1.1rem)] font-bold uppercase tracking-[0.42em] text-[#CC0000]">
-          Hino Motors Manufacturing (Thailand)
-        </p>
-        <h2 className="hino-show-title mt-[1.4vh] text-[clamp(2.4rem,6.2vw,6.5rem)] font-black leading-[0.92] tracking-tight text-[#1A1A1A]">
+        <h2 className="hino-show-title mt-[0.8vh] text-[clamp(2.4rem,6.2vw,6.5rem)] font-black leading-[0.92] tracking-tight text-[#1A1A1A]">
           <span className="hino-show-word">TEAM</span>
           <span className="hino-show-word hino-show-word-red">BUILDING</span>
         </h2>
@@ -298,7 +300,7 @@ function ShowcaseIdle({
         {canEnter ? (
           <>
             <p className="hino-show-sub mt-[1.8vh] text-[clamp(1rem,2.1vw,1.8rem)] font-bold text-[#4D4D4D]">
-              พร้อมเปิดหน้าแสดงลำดับ
+              แดชบอร์ดคะแนนสด — ดูลำดับระหว่างกิจกรรม
             </p>
             <button
               type="button"
@@ -310,10 +312,10 @@ function ShowcaseIdle({
               }}
             >
               <kbd>ENTER</kbd>
-              <span>กดเพื่อเข้าหน้าแสดงลำดับ</span>
+              <span>กดเพื่อเข้าแดชบอร์ด</span>
             </button>
-            <p className="hino-show-wait mt-[1.2vh] text-[clamp(0.7rem,1.2vw,1rem)] font-semibold tracking-[0.28em] text-[#CC0000]">
-              PRESS ENTER TO START
+            <p className="hino-show-wait mt-[1.2vh] text-[clamp(0.7rem,1.2vw,1rem)] font-semibold tracking-[0.28em] text-[#E60027]">
+              PRESS ENTER · LIVE LEADERBOARD
             </p>
             <p className="mt-[0.7vh] text-[clamp(0.65rem,1vw,0.85rem)] font-semibold tracking-[0.08em] text-[#8A8A8A]">
               แตะหน้าจอเพื่อเปิดเพลงประกอบ
@@ -324,8 +326,8 @@ function ShowcaseIdle({
             <p className="hino-show-sub mt-[1.8vh] text-[clamp(1rem,2.1vw,1.8rem)] font-bold text-[#4D4D4D]">
               กำลังเตรียมเปิดสกอร์บอร์ด
             </p>
-            <p className="hino-show-wait mt-[0.8vh] text-[clamp(0.7rem,1.2vw,1rem)] font-semibold tracking-[0.28em] text-[#CC0000]">
-              WAITING FOR FIRST SCORE
+            <p className="hino-show-wait mt-[0.8vh] text-[clamp(0.7rem,1.2vw,1rem)] font-semibold tracking-[0.28em] text-[#E60027]">
+              WAITING FOR TEAMS
             </p>
             <p className="mt-[0.7vh] text-[clamp(0.65rem,1vw,0.85rem)] font-semibold tracking-[0.08em] text-[#8A8A8A]">
               แตะหน้าจอเพื่อเปิดเพลงประกอบ
@@ -340,7 +342,7 @@ function ShowcaseIdle({
                 key={team.id}
                 className="hino-show-chip"
                 style={{
-                  ['--team' as string]: team.color || HINO_RED,
+                  ['--team' as string]: team.color || HITACHI_RED,
                   animationDelay: `${0.9 + i * 0.08}s`,
                 }}
               >
@@ -376,7 +378,7 @@ function OrbitSpectacle({ teams, active }: { teams: RankedTeambuildingTeam[]; ac
           className="hino-orbit-fx-spark"
           style={{
             ['--i' as string]: String(i),
-            ['--c' as string]: teams[i % Math.max(teams.length, 1)]?.color || HINO_RED,
+            ['--c' as string]: teams[i % Math.max(teams.length, 1)]?.color || HITACHI_RED,
             animationDelay: `${(i % 9) * 0.22}s`,
           }}
         />
@@ -558,7 +560,7 @@ function FireworkBurst({
 
     const fwColors =
       place === 'last'
-        ? ['#8D6E63', '#BCAAA4', '#FFD54F', '#90A4AE', '#CC0000', '#FFE082', '#FFFFFF']
+        ? ['#8D6E63', '#BCAAA4', '#FFD54F', '#90A4AE', '#E60027', '#FFE082', '#FFFFFF']
         : FIREWORK_COLORS;
 
     const rockets = Array.from({ length: place === 1 ? 10 : place === 2 ? 7 : place === 'last' ? 6 : 5 }, (_, i) => ({
@@ -746,7 +748,7 @@ function PodiumCard({
         className={`hino-podium-card is-place-${place} ${justRevealed ? `slide-${slideFrom}` : ''} ${
           rankShift ? 'is-rank-move' : ''
         } ${scoreBump ? 'is-score-bump' : ''} ${counting ? 'is-counting' : ''}`}
-        style={{ ['--team' as string]: team.color || HINO_RED }}
+        style={{ ['--team' as string]: team.color || HITACHI_RED }}
         aria-label={`อันดับ ${place} ${team.name}`}
       >
         {place === 1 && (
@@ -832,7 +834,7 @@ function RestCard({
       ref={flipRef}
       className={`hino-rest-card ${moved ? 'is-rank-move' : ''} ${counting ? 'is-counting' : ''}`}
       style={{
-        ['--team' as string]: team.color || HINO_RED,
+        ['--team' as string]: team.color || HITACHI_RED,
         animationDelay: `${Math.min(index, 12) * 0.04}s`,
       }}
     >
@@ -849,6 +851,105 @@ function RestCard({
       <span className={`hino-rest-score ${counting ? 'is-running' : ''}`}>
         {formatRunningScore(shown, team.score)}
       </span>
+    </div>
+  );
+}
+
+function LiveDashboardRow({
+  team,
+  index,
+  maxScore,
+}: {
+  team: RankedTeambuildingTeam;
+  index: number;
+  maxScore: number;
+}) {
+  const shown = useAnimatedNumber(team.score, 900, team.rank);
+  const counting = Math.abs(shown - team.score) > 0.08;
+  const barPct =
+    maxScore > 0 ? Math.max(0, Math.min(100, (shown / maxScore) * 100)) : 0;
+  const flipRef = useFlipMove([team.rank, index, team.id]);
+  const prevRank = useRef(team.rank);
+  const [moved, setMoved] = useState(false);
+
+  useEffect(() => {
+    if (prevRank.current === team.rank) return;
+    prevRank.current = team.rank;
+    setMoved(true);
+    const t = window.setTimeout(() => setMoved(false), 800);
+    return () => window.clearTimeout(t);
+  }, [team.rank]);
+
+  const topClass = team.rank <= 3 ? `is-top-${team.rank}` : '';
+
+  return (
+    <div
+      ref={flipRef}
+      className={`hino-live-row ${topClass} ${moved ? 'is-rank-move' : ''} ${counting ? 'is-counting' : ''}`}
+      style={{
+        ['--team' as string]: team.color || HITACHI_RED,
+        animationDelay: `${Math.min(index, 16) * 0.03}s`,
+      }}
+    >
+      <span className="hino-live-rank">{team.rank}</span>
+      <span className="hino-live-color" aria-hidden />
+      <div className="hino-live-info">
+        <span className="hino-live-name">{team.name}</span>
+        <div className="hino-live-bar" aria-hidden>
+          <span className="hino-live-bar-fill" style={{ width: `${barPct}%` }} />
+        </div>
+      </div>
+      <span className={`hino-live-score ${counting ? 'is-running' : ''}`}>
+        {formatRunningScore(shown, team.score)}
+        <ScoreDelta score={team.score} />
+      </span>
+    </div>
+  );
+}
+
+/** แดชบอร์ดระหว่างกิจกรรม — ลำดับคะแนนแบบเรียลไทม์ ก่อนพิธีประกาศผล */
+function LiveScoreDashboard({
+  teams,
+  maxScore,
+  onStartReveal,
+}: {
+  teams: RankedTeambuildingTeam[];
+  maxScore: number;
+  onStartReveal: () => void;
+}) {
+  const scoreCap = Math.max(1, maxScore);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.repeat) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      e.preventDefault();
+      onStartReveal();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onStartReveal]);
+
+  return (
+    <div className="hino-live-dash">
+      <div className="hino-live-dash-head">
+        <div className="hino-live-dash-head-text">
+          <p className="hino-live-dash-kicker">LIVE LEADERBOARD</p>
+          <h2 className="hino-live-dash-title">ลำดับคะแนน</h2>
+        </div>
+        <button type="button" className="hino-live-reveal-btn" onClick={onStartReveal}>
+          ประกาศผล
+          <kbd>ENTER</kbd>
+        </button>
+      </div>
+
+      <div className="hino-live-dash-list" role="list" aria-label="ลำดับทีมทั้งหมด">
+        {teams.map((team, i) => (
+          <LiveDashboardRow key={team.id} team={team} index={i} maxScore={scoreCap} />
+        ))}
+      </div>
+
+      <p className="hino-live-dash-hint">ESC กลับหน้ารอ · กดประกาศผลเมื่อกิจกรรมจบ</p>
     </div>
   );
 }
@@ -937,6 +1038,7 @@ function RevealBoard({
   stage,
   onAdvance,
   onBack,
+  onBackToDashboard,
   onReset,
   onPlaySfx,
 }: {
@@ -944,6 +1046,7 @@ function RevealBoard({
   stage: RevealStage;
   onAdvance: () => void;
   onBack: () => void;
+  onBackToDashboard: () => void;
   onReset: () => void;
   onPlaySfx: (kind: SfxKind) => void;
 }) {
@@ -1058,21 +1161,13 @@ function RevealBoard({
         }}
         aria-label={nextHint}
       >
-        <div className="hino-reveal-hint" aria-live="polite">
-          <span className="hino-reveal-hint-step">
-            {stage === 0
-              ? 'READY'
-              : stage >= maxStage
-                ? 'COMPLETE'
-                : `STEP ${stage}/${maxStage}`}
-          </span>
-          <span className="hino-reveal-hint-text">{nextHint}</span>
-          <span className="hino-reveal-hint-keys">SPACE / ENTER · ← ย้อน · R รีเซ็ต · ESC กลับหน้ารอ</span>
-        </div>
-
         <div className="hino-reveal-controls" data-reveal-ctrl>
-          <button type="button" className="hino-reveal-btn" onClick={onBack} disabled={stage === 0}>
-            ← BACK
+          <button
+            type="button"
+            className="hino-reveal-btn"
+            onClick={stage === 0 ? onBackToDashboard : onBack}
+          >
+            {stage === 0 ? '← DASHBOARD' : '← BACK'}
           </button>
           <button
             type="button"
@@ -1087,18 +1182,29 @@ function RevealBoard({
           </button>
         </div>
 
-        <div className={`hino-podium-area ${showBooby ? 'has-booby' : ''}`}>
+        <div
+          className={`hino-podium-area ${showBooby ? 'has-booby' : ''} ${
+            stage === 0 ? 'is-ready-stage' : ''
+          }`}
+        >
           {stage === 0 && (
             <div className="hino-reveal-ready">
-              <div className="hino-reveal-ready-orbit" aria-hidden>
-                <span />
-                <span />
-                <span />
+              <div className="hino-reveal-ready-hero">
+                <div className="hino-reveal-ready-orbit" aria-hidden>
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <div className="hino-reveal-ready-logo-wrap">
+                  <img src={HITACHI_LOGO} alt="Hitachi" className="hino-reveal-ready-logo" />
+                </div>
               </div>
-              <p className="hino-reveal-ready-kicker">ORBITAL SCORE REVEAL</p>
-              <h2 className="hino-reveal-ready-title">พร้อมเปิดอันดับ</h2>
-              <p className="hino-reveal-ready-sub">กด NEXT / SPACE / ENTER เพื่อเปิดอันดับถัดไป</p>
-              <div className="hino-reveal-ready-pulse" aria-hidden />
+              <div className="hino-reveal-ready-copy">
+                <p className="hino-reveal-ready-kicker">ORBITAL SCORE REVEAL</p>
+                <h2 className="hino-reveal-ready-title">พร้อมเปิดอันดับ</h2>
+                <p className="hino-reveal-ready-sub">กด NEXT / SPACE / ENTER เพื่อเปิดอันดับถัดไป</p>
+                <div className="hino-reveal-ready-pulse" aria-hidden />
+              </div>
             </div>
           )}
 
@@ -1152,6 +1258,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [revealStage, setRevealStage] = useState<RevealStage>(0);
   const [boardEntered, setBoardEntered] = useState(false);
+  const [inRevealCeremony, setInRevealCeremony] = useState(false);
   const { muted, playBgm, playSfx, toggleMute, setBgmVolume } = useScoreboardAudio();
 
   const loadTeams = useCallback(async (options?: { silent?: boolean }) => {
@@ -1211,25 +1318,39 @@ const TeambuildingScoreboardPage: React.FC = () => {
   const maxStage = useMemo(() => getRevealPlan(ranked).maxStage, [ranked]);
 
   useEffect(() => {
-    if (maxScore <= 0) {
+    if (ranked.length === 0) {
       setRevealStage(0);
       setBoardEntered(false);
+      setInRevealCeremony(false);
       return;
     }
     setRevealStage((s) => (s > maxStage ? maxStage : s));
-  }, [maxScore, maxStage]);
+  }, [ranked.length, maxStage]);
 
   const enterBoard = useCallback(() => {
-    if (maxScore <= 0) return;
+    if (ranked.length === 0) return;
     setBgmVolume(0.34);
     void playBgm();
     playSfx('enter');
     setRevealStage(0);
+    setInRevealCeremony(false);
     setBoardEntered(true);
-  }, [maxScore, playBgm, playSfx, setBgmVolume]);
+  }, [ranked.length, playBgm, playSfx, setBgmVolume]);
+
+  const startRevealCeremony = useCallback(() => {
+    playSfx('enter');
+    setRevealStage(0);
+    setInRevealCeremony(true);
+  }, [playSfx]);
+
+  const backToDashboard = useCallback(() => {
+    setInRevealCeremony(false);
+    setRevealStage(0);
+  }, []);
 
   const exitBoard = useCallback(() => {
     setBoardEntered(false);
+    setInRevealCeremony(false);
     setRevealStage(0);
     setBgmVolume(0.42);
     void playBgm();
@@ -1265,18 +1386,15 @@ const TeambuildingScoreboardPage: React.FC = () => {
       <div className="hino-tb-redline pointer-events-none absolute inset-x-0 top-0 h-[0.55vh]" aria-hidden />
 
       <header className="hino-tb-header relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-[#D8D8D8] bg-white/90 px-[clamp(0.5rem,2vw,2rem)] py-[clamp(0.35rem,1.2vh,0.9rem)] backdrop-blur-sm">
-        <div className="flex min-w-0 flex-1 items-center gap-[clamp(0.4rem,1vw,1rem)]">
+        <div className="flex min-w-0 flex-1 items-center gap-[clamp(0.5rem,1vw,1rem)]">
           <img
-            src={HINO_LOGO}
-            alt="Hino Motors Manufacturing (Thailand)"
-            className="hino-tb-logo h-[clamp(1.35rem,4vh,2.6rem)] w-auto max-w-[28vw] object-contain object-left"
+            src={HITACHI_LOGO}
+            alt="Hitachi"
+            className="hino-tb-logo h-[clamp(2.75rem,7.5vh,4.75rem)] w-auto max-w-[min(52vw,420px)] object-contain object-left"
           />
-          <span className="hidden h-[2.2vh] w-px shrink-0 bg-[#D0D0D0] sm:block" />
-          <div className="min-w-0">
-            <p className="hino-tb-kicker hidden truncate text-[clamp(0.55rem,1vw,0.8rem)] font-bold uppercase tracking-[0.22em] text-[#CC0000] sm:block">
-              Hino Motors Manufacturing (Thailand) Ltd.
-            </p>
-            <h1 className="truncate text-[clamp(0.9rem,2.2vw,1.85rem)] font-black leading-none tracking-tight text-[#1A1A1A]">
+          <span className="hidden w-px shrink-0 self-center bg-[#D0D0D0] sm:block sm:h-[clamp(2rem,5vh,3.25rem)]" />
+          <div className="flex min-w-0 items-center">
+            <h1 className="truncate text-[clamp(0.95rem,2vw,1.65rem)] font-black leading-tight tracking-tight text-[#1A1A1A]">
               Teambuilding Scoreboard
             </h1>
           </div>
@@ -1285,12 +1403,12 @@ const TeambuildingScoreboardPage: React.FC = () => {
           <span
             className={`flex items-center gap-2 rounded-md px-2.5 py-1 text-[clamp(0.55rem,0.85vw,0.75rem)] font-bold tracking-[0.18em] ${
               liveConnected
-                ? 'border border-[#CC0000]/35 bg-[#CC0000]/08 text-[#CC0000]'
+                ? 'border border-[#E60027]/35 bg-[#E60027]/08 text-[#E60027]'
                 : 'border border-[#CFCFCF] text-[#4D4D4D]'
             }`}
           >
             <span
-              className={`h-2 w-2 rounded-full ${liveConnected ? 'hino-tb-live-dot bg-[#CC0000]' : 'bg-[#9A9A9A]'}`}
+              className={`h-2 w-2 rounded-full ${liveConnected ? 'hino-tb-live-dot bg-[#E60027]' : 'bg-[#9A9A9A]'}`}
             />
             {liveConnected ? 'LIVE' : 'SYNC'}
           </span>
@@ -1300,7 +1418,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
               void playBgm();
               toggleMute();
             }}
-            className="rounded-md border border-[#CFCFCF] bg-white px-2.5 py-1 text-[clamp(0.55rem,0.85vw,0.75rem)] font-bold tracking-[0.14em] text-[#4D4D4D] transition hover:border-[#CC0000] hover:bg-[#CC0000] hover:text-white"
+            className="rounded-md border border-[#CFCFCF] bg-white px-2.5 py-1 text-[clamp(0.55rem,0.85vw,0.75rem)] font-bold tracking-[0.14em] text-[#4D4D4D] transition hover:border-[#E60027] hover:bg-[#E60027] hover:text-white"
             aria-label={muted ? 'เปิดเสียง' : 'ปิดเสียง'}
           >
             {muted ? 'UNMUTE' : 'MUTE'}
@@ -1308,7 +1426,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="rounded-md border border-[#CFCFCF] bg-white px-2.5 py-1 text-[clamp(0.55rem,0.85vw,0.75rem)] font-bold tracking-[0.14em] text-[#4D4D4D] transition hover:border-[#CC0000] hover:bg-[#CC0000] hover:text-white"
+            className="rounded-md border border-[#CFCFCF] bg-white px-2.5 py-1 text-[clamp(0.55rem,0.85vw,0.75rem)] font-bold tracking-[0.14em] text-[#4D4D4D] transition hover:border-[#E60027] hover:bg-[#E60027] hover:text-white"
           >
             {isFullscreen ? 'EXIT' : 'FULLSCREEN'}
           </button>
@@ -1322,25 +1440,32 @@ const TeambuildingScoreboardPage: React.FC = () => {
           </div>
         ) : error ? (
           <div className="flex h-full items-center justify-center p-4">
-            <p className="rounded-xl border border-[#CC0000]/40 bg-white px-6 py-5 text-[clamp(0.95rem,1.6vw,1.4rem)] font-semibold text-[#CC0000] shadow-sm">
+            <p className="rounded-xl border border-[#E60027]/40 bg-white px-6 py-5 text-[clamp(0.95rem,1.6vw,1.4rem)] font-semibold text-[#E60027] shadow-sm">
               {error}
             </p>
           </div>
         ) : !boardEntered ? (
           <ShowcaseIdle
             teams={ranked}
-            canEnter={maxScore > 0}
+            canEnter={ranked.length > 0}
             onEnter={enterBoard}
             onStartMusic={playBgm}
           />
-        ) : (
+        ) : inRevealCeremony ? (
           <RevealBoard
             teams={ranked}
             stage={revealStage}
             onAdvance={advance}
             onBack={back}
+            onBackToDashboard={backToDashboard}
             onReset={reset}
             onPlaySfx={playSfx}
+          />
+        ) : (
+          <LiveScoreDashboard
+            teams={ranked}
+            maxScore={maxScore}
+            onStartReveal={startRevealCeremony}
           />
         )}
       </main>
@@ -1349,8 +1474,8 @@ const TeambuildingScoreboardPage: React.FC = () => {
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@600;700;800;900&family=Barlow+Condensed:wght@600;700;800&display=swap');
 
         .hino-tb-stage {
-          --hino-red: ${HINO_RED};
-          --hino-gray: ${HINO_GRAY};
+          --hino-red: ${HITACHI_RED};
+          --hino-gray: ${HITACHI_GRAY};
           --stage-pad-x: clamp(0.4rem, 1.2vw, 1rem);
           --stage-pad-y: clamp(0.3rem, 0.9vh, 0.7rem);
           background: #F3F3F3;
@@ -1365,7 +1490,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
         }
         .hino-tb-bg {
           background:
-            radial-gradient(ellipse 55% 40% at 0% 0%, rgba(204,0,0,0.10), transparent 60%),
+            radial-gradient(ellipse 55% 40% at 0% 0%, rgba(230,0,39,0.10), transparent 60%),
             radial-gradient(ellipse 45% 35% at 100% 100%, rgba(77,77,77,0.08), transparent 55%),
             linear-gradient(180deg, #FAFAFA 0%, #F0F0F0 55%, #EAEAEA 100%);
         }
@@ -1379,12 +1504,12 @@ const TeambuildingScoreboardPage: React.FC = () => {
           animation: hinoTbGridDrift 28s linear infinite;
         }
         .hino-tb-glow {
-          background: radial-gradient(ellipse at center, rgba(204,0,0,0.14), transparent 68%);
+          background: radial-gradient(ellipse at center, rgba(230,0,39,0.14), transparent 68%);
           filter: blur(18px);
           animation: hinoTbGlow 6s ease-in-out infinite;
         }
         .hino-tb-redline {
-          background: linear-gradient(90deg, #CC0000 0%, #FF4D4D 35%, #CC0000 70%, #990000 100%);
+          background: linear-gradient(90deg, #E60027 0%, #FF4D4D 35%, #E60027 70%, #B3001F 100%);
           background-size: 220% 100%;
           animation: hinoTbShimmer 3.8s ease-in-out infinite;
         }
@@ -1395,7 +1520,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
         .hino-tb-spinner {
           animation: hinoTbSpin 0.9s linear infinite;
           border-color: rgba(77,77,77,0.18);
-          border-top-color: #CC0000;
+          border-top-color: #E60027;
         }
         .hino-tb-delta {
           position: absolute;
@@ -1407,7 +1532,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
           font-weight: 900;
           animation: hinoTbPop 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        .hino-tb-delta.is-up { background: #CC0000; color: #fff; }
+        .hino-tb-delta.is-up { background: #E60027; color: #fff; }
         .hino-tb-delta.is-down { background: #4D4D4D; color: #fff; }
 
         /* —— Orbital spectacle (ranking page) —— */
@@ -1441,7 +1566,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
           height: min(70vmin, 70%);
           transform: translate(-50%, -50%);
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(204,0,0,0.2) 0%, rgba(204,0,0,0.06) 42%, transparent 70%);
+          background: radial-gradient(circle, rgba(230,0,39,0.2) 0%, rgba(230,0,39,0.06) 42%, transparent 70%);
           animation: hinoTbGlow 5s ease-in-out infinite;
         }
         .hino-orbit-fx-ring {
@@ -1449,12 +1574,12 @@ const TeambuildingScoreboardPage: React.FC = () => {
           left: 50%;
           top: 48%;
           border-radius: 50%;
-          border: 2px solid rgba(204,0,0,0.18);
+          border: 2px solid rgba(230,0,39,0.18);
           transform: translate(-50%, -50%);
         }
         .hino-orbit-fx-ring.r1 { width: min(28vmin, 32%); height: min(28vmin, 32%); border-width: 3px; animation: hinoShowSpin 18s linear infinite; }
         .hino-orbit-fx-ring.r2 { width: min(46vmin, 50%); height: min(46vmin, 50%); border-color: rgba(77,77,77,0.14); animation: hinoShowSpin 28s linear infinite reverse; }
-        .hino-orbit-fx-ring.r3 { width: min(66vmin, 70%); height: min(66vmin, 70%); border-style: dashed; border-color: rgba(204,0,0,0.16); animation: hinoShowSpin 40s linear infinite; }
+        .hino-orbit-fx-ring.r3 { width: min(66vmin, 70%); height: min(66vmin, 70%); border-style: dashed; border-color: rgba(230,0,39,0.16); animation: hinoShowSpin 40s linear infinite; }
         .hino-orbit-fx-ring.r4 { width: min(86vmin, 90%); height: min(86vmin, 90%); border-color: rgba(77,77,77,0.1); border-width: 1px; animation: hinoShowSpin 56s linear infinite reverse; }
         .hino-orbit-fx-ring::before {
           content: "";
@@ -1465,14 +1590,14 @@ const TeambuildingScoreboardPage: React.FC = () => {
           height: 10px;
           margin-left: -5px;
           border-radius: 50%;
-          background: #CC0000;
-          box-shadow: 0 0 16px rgba(204,0,0,0.55);
+          background: #E60027;
+          box-shadow: 0 0 16px rgba(230,0,39,0.55);
         }
         .hino-orbit-fx-ring.r2::before { background: #4D4D4D; box-shadow: 0 0 12px rgba(77,77,77,0.35); }
         .hino-orbit-fx-beam {
           position: absolute;
           inset: -30% -15%;
-          background: linear-gradient(118deg, transparent 44%, rgba(204,0,0,0.08) 50%, transparent 56%);
+          background: linear-gradient(118deg, transparent 44%, rgba(230,0,39,0.08) 50%, transparent 56%);
           animation: hinoShowBeam 8s ease-in-out infinite;
         }
         .hino-orbit-fx-beam.b2 { animation-delay: 4s; opacity: 0.65; }
@@ -1484,7 +1609,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
           height: min(10vmin, 10%);
           transform: translate(-50%, -50%);
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(204,0,0,0.35), transparent 70%);
+          background: radial-gradient(circle, rgba(230,0,39,0.35), transparent 70%);
           animation: hinoOrbitCore 2.8s ease-in-out infinite;
         }
         .hino-orbit-fx-spark {
@@ -1525,41 +1650,6 @@ const TeambuildingScoreboardPage: React.FC = () => {
         .hino-reveal-enter {
           animation: hinoBoardEnter 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
-        .hino-reveal-hint {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 0.35rem 0.75rem;
-          flex-shrink: 0;
-          max-width: 100%;
-          padding: clamp(0.3rem, 0.7vh, 0.45rem) clamp(0.5rem, 1vw, 0.85rem);
-          border-radius: 12px;
-          background: rgba(255,255,255,0.88);
-          border: 1px solid #E2E2E2;
-        }
-        .hino-reveal-hint-step {
-          font-family: "Barlow Condensed", sans-serif;
-          font-weight: 800;
-          font-size: clamp(0.65rem, 1.1vw + 0.2vh, 1rem);
-          letter-spacing: 0.12em;
-          color: #CC0000;
-        }
-        .hino-reveal-hint-text {
-          flex: 1 1 8rem;
-          min-width: 0;
-          font-weight: 800;
-          font-size: clamp(0.7rem, 1.1vw + 0.25vh, 1.05rem);
-          color: #1A1A1A;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-        .hino-reveal-hint-keys {
-          font-size: clamp(0.55rem, 0.9vw + 0.15vh, 0.8rem);
-          font-weight: 700;
-          letter-spacing: 0.06em;
-          color: #6B6B6B;
-        }
         .hino-reveal-controls {
           display: flex;
           flex-wrap: wrap;
@@ -1580,16 +1670,16 @@ const TeambuildingScoreboardPage: React.FC = () => {
           transition: background 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
         }
         .hino-reveal-btn:hover:not(:disabled) {
-          border-color: #CC0000;
-          color: #CC0000;
+          border-color: #E60027;
+          color: #E60027;
         }
         .hino-reveal-btn.is-primary {
-          background: #CC0000;
-          border-color: #CC0000;
+          background: #E60027;
+          border-color: #E60027;
           color: #fff;
         }
         .hino-reveal-btn.is-primary:hover:not(:disabled) {
-          background: #990000;
+          background: #B3001F;
           color: #fff;
         }
         .hino-reveal-btn:disabled {
@@ -1614,6 +1704,17 @@ const TeambuildingScoreboardPage: React.FC = () => {
         .hino-podium-area.has-booby .hino-podium-grid {
           flex: 1 1 auto;
           min-width: 0;
+        }
+        .hino-podium-area.is-ready-stage {
+          align-items: center;
+          justify-content: center;
+        }
+        .hino-reveal-board.stage-0 {
+          justify-content: flex-start;
+        }
+        .hino-reveal-board.stage-0 .hino-podium-area {
+          flex: 1 1 auto;
+          min-height: 0;
         }
         .hino-booby {
           position: relative;
@@ -1706,7 +1807,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
         }
         .hino-booby-score.is-running {
           animation: hinoScoreRun 0.28s steps(2, end) infinite;
-          color: #CC0000;
+          color: #E60027;
         }
         .hino-booby-pts {
           margin-top: 0.25rem;
@@ -1745,23 +1846,79 @@ const TeambuildingScoreboardPage: React.FC = () => {
         }
         .hino-reveal-ready {
           position: relative;
-          margin: auto;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
           text-align: center;
-          padding: clamp(0.75rem, 2vh, 1.5rem);
-          max-width: min(92%, 520px);
+          gap: clamp(0.25rem, 0.65vh, 0.5rem);
+          margin: 0;
+          padding: clamp(0.5rem, 1.5vh, 1rem) clamp(0.75rem, 2vw, 1.25rem);
+          max-width: min(98%, 920px);
+          width: 100%;
           animation: hinoShowFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
-        .hino-reveal-ready-orbit {
+        .hino-reveal-ready-hero {
           position: relative;
-          width: min(22vmin, 160px);
-          height: min(22vmin, 160px);
-          margin: 0 auto clamp(0.5rem, 1.2vh, 1.2rem);
+          width: min(92vw, 760px);
+          height: auto;
+          margin: 0;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: visible;
+          padding: clamp(0.75rem, 2.5vmin, 1.25rem) 0;
+        }
+        .hino-reveal-ready-logo-wrap {
+          position: relative;
+          z-index: 2;
+          display: block;
+          width: max-content;
+          max-width: 100%;
+          margin: 0 auto;
+          line-height: 0;
+          animation: hinoShowLogo 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .hino-reveal-ready-logo-wrap::after {
+          content: "";
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          width: min(54vmin, 440px);
+          height: min(28vmin, 220px);
+          transform: translate(-50%, -50%);
+          border-radius: 50%;
+          background: radial-gradient(ellipse 70% 55% at 50% 50%, rgba(230,0,39,0.14), transparent 68%);
+          animation: hinoTbGlow 4.5s ease-in-out infinite;
+          z-index: -1;
+          pointer-events: none;
+        }
+        .hino-reveal-ready-logo {
+          display: block;
+          width: auto;
+          max-width: min(88vw, 680px);
+          height: auto;
+          max-height: min(28vh, 36vw);
+          object-fit: contain;
+          margin: 0 auto;
+          filter: drop-shadow(0 8px 20px rgba(26,26,26,0.08));
+        }
+        .hino-reveal-ready-orbit {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          width: min(56vmin, 460px);
+          height: min(30vmin, 240px);
+          margin: 0;
+          transform: translate(-50%, -50%);
+          pointer-events: none;
         }
         .hino-reveal-ready-orbit span {
           position: absolute;
           inset: 0;
           border-radius: 50%;
-          border: 2px solid rgba(204,0,0,0.22);
+          border: 2px solid rgba(230,0,39,0.22);
           animation: hinoShowSpin 10s linear infinite;
         }
         .hino-reveal-ready-orbit span:nth-child(2) {
@@ -1773,7 +1930,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
         .hino-reveal-ready-orbit span:nth-child(3) {
           inset: 30%;
           border-style: dashed;
-          border-color: rgba(204,0,0,0.28);
+          border-color: rgba(230,0,39,0.28);
           animation-duration: 7s;
         }
         .hino-reveal-ready-orbit span::before {
@@ -1785,34 +1942,43 @@ const TeambuildingScoreboardPage: React.FC = () => {
           height: 8px;
           margin-left: -4px;
           border-radius: 50%;
-          background: #CC0000;
-          box-shadow: 0 0 12px rgba(204,0,0,0.5);
+          background: #E60027;
+          box-shadow: 0 0 12px rgba(230,0,39,0.5);
+        }
+        .hino-reveal-ready-copy {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: clamp(0.35rem, 0.9vh, 0.55rem);
+          max-width: 100%;
+          margin-top: clamp(-0.15rem, -0.4vh, 0);
         }
         .hino-reveal-ready-kicker {
+          margin: 0;
           font-weight: 800;
           letter-spacing: 0.28em;
-          color: #CC0000;
+          color: #E60027;
           font-size: clamp(0.7rem, 1.1vw, 0.9rem);
         }
         .hino-reveal-ready-title {
-          margin-top: 0.6rem;
+          margin: 0;
           font-size: clamp(1.8rem, 4.5vw, 3.4rem);
           font-weight: 900;
           line-height: 1.05;
           color: #1A1A1A;
         }
         .hino-reveal-ready-sub {
-          margin-top: 0.75rem;
+          margin: 0;
           font-size: clamp(0.85rem, 1.4vw, 1.15rem);
           font-weight: 700;
           color: #4D4D4D;
         }
         .hino-reveal-ready-pulse {
-          margin: 1.4rem auto 0;
+          margin: 0;
           width: 14px;
           height: 14px;
           border-radius: 50%;
-          background: #CC0000;
+          background: #E60027;
           animation: hinoTbPulse 1.4s ease-in-out infinite;
         }
         .hino-reveal-ready-audio {
@@ -1912,13 +2078,13 @@ const TeambuildingScoreboardPage: React.FC = () => {
           height: 22%;
           transform: translateX(-50%);
           border-radius: 50%;
-          background: radial-gradient(ellipse, rgba(204,0,0,0.2), transparent 72%);
+          background: radial-gradient(ellipse, rgba(230,0,39,0.2), transparent 72%);
           filter: blur(8px);
           z-index: -1;
           pointer-events: none;
         }
         .hino-mascot.is-place-1 .hino-mascot-glow {
-          background: radial-gradient(ellipse, rgba(255,215,0,0.4), rgba(204,0,0,0.2), transparent 72%);
+          background: radial-gradient(ellipse, rgba(255,215,0,0.4), rgba(230,0,39,0.2), transparent 72%);
         }
         .hino-mascot.is-celebrate {
           animation: hinoMascotCelebrate 1.1s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1937,14 +2103,14 @@ const TeambuildingScoreboardPage: React.FC = () => {
           inset: 0;
           background:
             radial-gradient(ellipse 60% 45% at 50% 35%, rgba(255,215,0,0.18), transparent 60%),
-            radial-gradient(ellipse 50% 40% at 20% 50%, rgba(204,0,0,0.14), transparent 55%),
+            radial-gradient(ellipse 50% 40% at 20% 50%, rgba(230,0,39,0.14), transparent 55%),
             radial-gradient(ellipse 50% 40% at 80% 48%, rgba(255,107,53,0.12), transparent 55%);
           animation: hinoFwSky 3.6s ease-out both;
         }
         .hino-fw.is-place-1 .hino-fw-sky {
           background:
             radial-gradient(ellipse 70% 50% at 50% 32%, rgba(255,230,120,0.28), transparent 62%),
-            radial-gradient(ellipse 55% 42% at 18% 48%, rgba(204,0,0,0.2), transparent 58%),
+            radial-gradient(ellipse 55% 42% at 18% 48%, rgba(230,0,39,0.2), transparent 58%),
             radial-gradient(ellipse 55% 42% at 82% 46%, rgba(255,107,53,0.18), transparent 58%),
             radial-gradient(ellipse 40% 30% at 50% 60%, rgba(255,215,0,0.12), transparent 70%);
         }
@@ -1961,13 +2127,13 @@ const TeambuildingScoreboardPage: React.FC = () => {
           height: min(46vmin, 48%);
           transform: translate(-50%, -50%);
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(255,240,180,0.85), rgba(255,215,0,0.35), rgba(204,0,0,0.18), transparent 72%);
+          background: radial-gradient(circle, rgba(255,240,180,0.85), rgba(255,215,0,0.35), rgba(230,0,39,0.18), transparent 72%);
           animation: hinoFwFlash 1.05s ease-out var(--d, 0s) both;
         }
         .hino-fw.is-place-1 .hino-fw-flash {
           width: min(56vmin, 56%);
           height: min(56vmin, 56%);
-          background: radial-gradient(circle, #fff 0%, rgba(255,230,120,0.85) 18%, rgba(255,215,0,0.4) 40%, rgba(204,0,0,0.22) 60%, transparent 75%);
+          background: radial-gradient(circle, #fff 0%, rgba(255,230,120,0.85) 18%, rgba(255,215,0,0.4) 40%, rgba(230,0,39,0.22) 60%, transparent 75%);
         }
         .hino-fw-ring {
           position: absolute;
@@ -1981,7 +2147,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
           transform: scale(0.15);
           animation: hinoFwRing 1.35s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
-        .hino-fw-ring.r2 { border-color: rgba(204,0,0,0.55); border-width: 2px; }
+        .hino-fw-ring.r2 { border-color: rgba(230,0,39,0.55); border-width: 2px; }
         .hino-fw-ring.r3 { border-color: rgba(255,107,53,0.5); border-style: dashed; }
         .hino-fw-ring.r4 { border-color: rgba(255,255,255,0.45); border-width: 2px; }
         .hino-fw-spark {
@@ -2103,15 +2269,15 @@ const TeambuildingScoreboardPage: React.FC = () => {
         }
         .hino-podium-card.is-place-1 {
           height: 78%;
-          border-color: rgba(204,0,0,0.45);
+          border-color: rgba(230,0,39,0.45);
           background: linear-gradient(180deg, #ffffff 0%, #fff5f5 100%);
           box-shadow:
-            0 0 0 3px rgba(204,0,0,0.06),
-            0 18px 40px rgba(204,0,0,0.14);
+            0 0 0 3px rgba(230,0,39,0.06),
+            0 18px 40px rgba(230,0,39,0.14);
         }
         .hino-podium-card.is-place-1::before {
           height: 6px;
-          background: linear-gradient(90deg, #990000, #CC0000, #FFD700);
+          background: linear-gradient(90deg, #B3001F, #E60027, #FFD700);
         }
         .hino-podium-card.is-place-2 { height: 70%; }
         .hino-podium-card.is-place-3 { height: 62%; }
@@ -2141,11 +2307,11 @@ const TeambuildingScoreboardPage: React.FC = () => {
           color: #fff;
           animation: hinoMoveBadge 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
-        .hino-podium-move-badge.is-up { background: #CC0000; }
+        .hino-podium-move-badge.is-up { background: #E60027; }
         .hino-podium-move-badge.is-down { background: #4D4D4D; }
 
         .hino-podium-crown {
-          color: #CC0000;
+          color: #E60027;
           margin-bottom: 0.25rem;
           animation: hinoCrownBob 2.4s ease-in-out infinite;
         }
@@ -2173,7 +2339,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
           animation: hinoRankFlip 0.7s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .hino-podium-card.is-place-1 .hino-podium-rank {
-          background: linear-gradient(145deg, #CC0000, #990000);
+          background: linear-gradient(145deg, #E60027, #B3001F);
           color: #fff;
           width: clamp(2.2rem, 6.5vh, 4.8rem);
           height: clamp(2.2rem, 6.5vh, 4.8rem);
@@ -2184,7 +2350,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
           font-size: clamp(0.55rem, 1vh, 0.85rem);
           font-weight: 800;
           letter-spacing: 0.16em;
-          color: #CC0000;
+          color: #E60027;
           text-transform: uppercase;
         }
         .hino-podium-name {
@@ -2222,27 +2388,27 @@ const TeambuildingScoreboardPage: React.FC = () => {
         }
         .hino-podium-card.is-place-1 .hino-podium-score {
           font-size: clamp(1.6rem, 5.2vh + 0.4vw, 4.2rem);
-          color: #CC0000;
+          color: #E60027;
         }
         .hino-podium-score.is-pulse {
           animation: hinoScoreNumPulse 0.7s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .hino-podium-score.is-running {
           animation: hinoScoreRun 0.28s steps(2, end) infinite;
-          text-shadow: 0 0 18px color-mix(in srgb, #CC0000 35%, transparent);
+          text-shadow: 0 0 18px color-mix(in srgb, #E60027 35%, transparent);
         }
         .hino-podium-card.is-counting .hino-podium-score-wrap::after {
           content: "";
           position: absolute;
           inset: -20% -10%;
           border-radius: 12px;
-          background: linear-gradient(180deg, transparent 0%, rgba(204,0,0,0.08) 50%, transparent 100%);
+          background: linear-gradient(180deg, transparent 0%, rgba(230,0,39,0.08) 50%, transparent 100%);
           animation: hinoScoreScan 0.55s linear infinite;
           pointer-events: none;
         }
         .hino-rest-score.is-running {
           animation: hinoScoreRun 0.28s steps(2, end) infinite;
-          color: #CC0000;
+          color: #E60027;
         }
         .hino-podium-pts {
           margin-top: 0.3rem;
@@ -2281,8 +2447,8 @@ const TeambuildingScoreboardPage: React.FC = () => {
           position: relative;
         }
         .hino-podium-card.is-place-1 .hino-podium-base-fill {
-          background: linear-gradient(90deg, #990000, #CC0000, #FFD700);
-          box-shadow: 0 0 14px rgba(204,0,0,0.45);
+          background: linear-gradient(90deg, #B3001F, #E60027, #FFD700);
+          box-shadow: 0 0 14px rgba(230,0,39,0.45);
         }
         .hino-podium-base-fill::after {
           content: "";
@@ -2309,8 +2475,8 @@ const TeambuildingScoreboardPage: React.FC = () => {
           z-index: 2;
         }
         .hino-podium-card.is-place-1 .hino-podium-base-knob {
-          border-color: #CC0000;
-          box-shadow: 0 2px 10px rgba(204,0,0,0.35), 0 0 0 3px rgba(204,0,0,0.15);
+          border-color: #E60027;
+          box-shadow: 0 2px 10px rgba(230,0,39,0.35), 0 0 0 3px rgba(230,0,39,0.15);
         }
         .hino-podium-base.is-sliding .hino-podium-base-knob {
           animation: hinoKnobPulse 0.45s ease-in-out infinite;
@@ -2325,7 +2491,196 @@ const TeambuildingScoreboardPage: React.FC = () => {
           letter-spacing: 0.04em;
           color: #4D4D4D;
         }
-        .hino-podium-card.is-place-1 .hino-podium-base-meta { color: #CC0000; }
+        .hino-podium-card.is-place-1 .hino-podium-base-meta { color: #E60027; }
+
+        .hino-live-dash {
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          min-height: 0;
+          gap: clamp(0.5rem, 1.1vh, 0.85rem);
+          padding: clamp(0.65rem, 1.4vh, 1rem) clamp(0.65rem, 1.2vw, 1rem);
+          border-radius: clamp(10px, 1.5vw, 18px);
+          background: rgba(255,255,255,0.94);
+          border: 1px solid #E0E0E0;
+          box-shadow: 0 14px 36px rgba(26,26,26,0.07);
+          animation: hinoSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .hino-live-dash-head {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: center;
+          column-gap: clamp(0.65rem, 1.5vw, 1.25rem);
+          row-gap: 0.65rem;
+          flex-shrink: 0;
+          padding: clamp(0.15rem, 0.4vh, 0.35rem) 0 clamp(0.55rem, 1.1vh, 0.85rem);
+          border-bottom: 1px solid #E8E8E8;
+        }
+        .hino-live-dash-head-text {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          justify-content: center;
+          gap: clamp(0.12rem, 0.35vh, 0.28rem);
+          min-width: 0;
+        }
+        .hino-live-dash-kicker {
+          margin: 0;
+          font-size: clamp(0.6rem, 1vw, 0.78rem);
+          font-weight: 800;
+          letter-spacing: 0.22em;
+          color: #E60027;
+          line-height: 1.2;
+        }
+        .hino-live-dash-title {
+          margin: 0;
+          font-family: "Barlow Condensed", "Noto Sans Thai", sans-serif;
+          font-size: clamp(1.35rem, 3.2vw, 2.4rem);
+          font-weight: 900;
+          line-height: 1.05;
+          color: #1A1A1A;
+        }
+        .hino-live-dash-sub {
+          margin: 0;
+          font-size: clamp(0.72rem, 1.15vw, 0.95rem);
+          font-weight: 600;
+          line-height: 1.35;
+          color: #4D4D4D;
+        }
+        .hino-live-reveal-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.55rem;
+          padding: clamp(0.5rem, 1vh, 0.65rem) clamp(0.85rem, 1.4vw, 1.15rem);
+          flex-shrink: 0;
+          align-self: center;
+          border-radius: 12px;
+          border: 2px solid #E60027;
+          background: linear-gradient(145deg, #E60027, #B3001F);
+          color: #fff;
+          font-size: clamp(0.75rem, 1.2vw, 0.95rem);
+          font-weight: 800;
+          letter-spacing: 0.06em;
+          cursor: pointer;
+          transition: transform 0.15s ease, box-shadow 0.15s ease;
+          box-shadow: 0 8px 20px rgba(230,0,39,0.28);
+        }
+        .hino-live-reveal-btn:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 10px 24px rgba(230,0,39,0.35);
+        }
+        .hino-live-reveal-btn kbd {
+          padding: 0.15em 0.45em;
+          border-radius: 6px;
+          background: rgba(255,255,255,0.22);
+          font-size: 0.85em;
+          font-weight: 900;
+        }
+        .hino-live-dash-list {
+          flex: 1;
+          min-height: 0;
+          overflow: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 0.45rem;
+          padding: 0.15rem 0.1rem 0.25rem;
+        }
+        .hino-live-row {
+          display: grid;
+          grid-template-columns: auto auto 1fr auto;
+          align-items: center;
+          gap: clamp(0.45rem, 1vw, 0.85rem);
+          padding: clamp(0.45rem, 1vh, 0.7rem) clamp(0.55rem, 1.2vw, 0.95rem);
+          border-radius: 14px;
+          border: 1px solid color-mix(in srgb, var(--team) 28%, #D8D8D8);
+          background: linear-gradient(90deg, color-mix(in srgb, var(--team) 10%, #fff), #fff);
+          box-shadow: inset 4px 0 0 var(--team);
+          opacity: 0;
+          animation: hinoShowChipIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          will-change: transform;
+        }
+        .hino-live-row.is-rank-move {
+          animation: hinoRestMove 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+          opacity: 1;
+        }
+        .hino-live-row.is-top-1 { box-shadow: inset 4px 0 0 var(--team), 0 0 0 2px rgba(255,215,0,0.45); }
+        .hino-live-row.is-top-2 { box-shadow: inset 4px 0 0 var(--team), 0 0 0 1px rgba(176,190,197,0.7); }
+        .hino-live-row.is-top-3 { box-shadow: inset 4px 0 0 var(--team), 0 0 0 1px rgba(188,143,104,0.55); }
+        .hino-live-rank {
+          display: grid;
+          place-items: center;
+          min-width: clamp(1.75rem, 3.5vh, 2.35rem);
+          height: clamp(1.75rem, 3.5vh, 2.35rem);
+          border-radius: 10px;
+          background: var(--team);
+          color: #111;
+          font-family: "Barlow Condensed", "Noto Sans Thai", sans-serif;
+          font-size: clamp(1rem, 2vh, 1.35rem);
+          font-weight: 900;
+        }
+        .hino-live-color {
+          width: clamp(0.65rem, 1.2vh, 0.85rem);
+          height: clamp(0.65rem, 1.2vh, 0.85rem);
+          border-radius: 50%;
+          background: var(--team);
+          box-shadow: 0 0 0 3px color-mix(in srgb, var(--team) 22%, transparent);
+        }
+        .hino-live-info {
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 0.35rem;
+        }
+        .hino-live-name {
+          font-size: clamp(0.85rem, 1.8vw, 1.25rem);
+          font-weight: 800;
+          color: #1A1A1A;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .hino-live-bar {
+          height: 8px;
+          border-radius: 999px;
+          background: rgba(77,77,77,0.12);
+          overflow: hidden;
+        }
+        .hino-live-bar-fill {
+          display: block;
+          height: 100%;
+          border-radius: inherit;
+          background: linear-gradient(90deg, color-mix(in srgb, var(--team) 65%, #fff), var(--team));
+          transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .hino-live-score {
+          position: relative;
+          font-family: "Barlow Condensed", "Noto Sans Thai", sans-serif;
+          font-size: clamp(1.1rem, 2.5vw, 1.75rem);
+          font-weight: 900;
+          color: #1A1A1A;
+          white-space: nowrap;
+        }
+        .hino-live-score.is-running { color: #E60027; }
+        .hino-live-dash-hint {
+          flex-shrink: 0;
+          margin: 0;
+          text-align: center;
+          font-size: clamp(0.65rem, 1vw, 0.82rem);
+          font-weight: 600;
+          letter-spacing: 0.04em;
+          color: #8A8A8A;
+        }
+        @media (max-width: 640px) {
+          .hino-live-dash-head {
+            grid-template-columns: 1fr;
+            align-items: stretch;
+          }
+          .hino-live-reveal-btn {
+            width: 100%;
+            align-self: stretch;
+          }
+        }
 
         .hino-rest-strip {
           flex: 0 0 auto;
@@ -2354,7 +2709,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
           color: #1A1A1A;
         }
         .hino-rest-count {
-          color: #CC0000;
+          color: #E60027;
           letter-spacing: 0.06em;
         }
         .hino-rest-list {
@@ -2466,14 +2821,14 @@ const TeambuildingScoreboardPage: React.FC = () => {
           position: absolute;
           left: 50%;
           top: 48%;
-          border: 1.5px solid rgba(204,0,0,0.18);
+          border: 1.5px solid rgba(230,0,39,0.18);
           border-radius: 50%;
           transform: translate(-50%, -50%);
           pointer-events: none;
         }
         .hino-show-orbit-a { width: min(36vh, 42vw); height: min(36vh, 42vw); animation: hinoShowSpin 16s linear infinite; }
         .hino-show-orbit-b { width: min(52vh, 58vw); height: min(52vh, 58vw); border-color: rgba(77,77,77,0.12); animation: hinoShowSpin 26s linear infinite reverse; }
-        .hino-show-orbit-c { width: min(68vh, 74vw); height: min(68vh, 74vw); border-style: dashed; border-color: rgba(204,0,0,0.12); animation: hinoShowSpin 38s linear infinite; }
+        .hino-show-orbit-c { width: min(68vh, 74vw); height: min(68vh, 74vw); border-style: dashed; border-color: rgba(230,0,39,0.12); animation: hinoShowSpin 38s linear infinite; }
         .hino-show-orbit-d { width: min(84vh, 90vw); height: min(84vh, 90vw); border-color: rgba(77,77,77,0.08); border-width: 1px; animation: hinoShowSpin 52s linear infinite reverse; }
         .hino-show-core {
           position: absolute;
@@ -2483,14 +2838,14 @@ const TeambuildingScoreboardPage: React.FC = () => {
           height: min(12vh, 14vw);
           transform: translate(-50%, -50%);
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(204,0,0,0.22), transparent 70%);
+          background: radial-gradient(circle, rgba(230,0,39,0.22), transparent 70%);
           animation: hinoOrbitCore 3.2s ease-in-out infinite;
           pointer-events: none;
         }
-        .hino-show.is-ready .hino-show-orbit-a { border-color: rgba(204,0,0,0.38); animation-duration: 10s; }
-        .hino-show.is-ready .hino-show-orbit-b { border-color: rgba(204,0,0,0.28); animation-duration: 14s; }
-        .hino-show.is-ready .hino-show-orbit-c { border-color: rgba(204,0,0,0.28); animation-duration: 18s; }
-        .hino-show.is-ready .hino-show-orbit-d { border-color: rgba(204,0,0,0.18); animation-duration: 24s; }
+        .hino-show.is-ready .hino-show-orbit-a { border-color: rgba(230,0,39,0.38); animation-duration: 10s; }
+        .hino-show.is-ready .hino-show-orbit-b { border-color: rgba(230,0,39,0.28); animation-duration: 14s; }
+        .hino-show.is-ready .hino-show-orbit-c { border-color: rgba(230,0,39,0.28); animation-duration: 18s; }
+        .hino-show.is-ready .hino-show-orbit-d { border-color: rgba(230,0,39,0.18); animation-duration: 24s; }
         .hino-show-enter {
           margin-top: clamp(0.8rem, 1.6vh, 1.4rem);
           display: inline-flex;
@@ -2501,13 +2856,13 @@ const TeambuildingScoreboardPage: React.FC = () => {
           max-width: 100%;
           padding: clamp(0.55rem, 1.2vh, 0.85rem) clamp(0.85rem, 2vw, 1.35rem);
           border-radius: 999px;
-          border: 2px solid #CC0000;
-          background: linear-gradient(90deg, #CC0000, #990000);
+          border: 2px solid #E60027;
+          background: linear-gradient(90deg, #E60027, #B3001F);
           color: #fff;
           font-size: clamp(0.75rem, 1.3vw + 0.2vh, 1.15rem);
           font-weight: 900;
           cursor: pointer;
-          box-shadow: 0 12px 28px rgba(204,0,0,0.3);
+          box-shadow: 0 12px 28px rgba(230,0,39,0.3);
           animation: hinoEnterPulse 1.8s ease-in-out infinite;
         }
         .hino-show-enter kbd {
@@ -2531,13 +2886,13 @@ const TeambuildingScoreboardPage: React.FC = () => {
           height: 10px;
           margin-left: -5px;
           border-radius: 50%;
-          background: #CC0000;
-          box-shadow: 0 0 16px rgba(204,0,0,0.55);
+          background: #E60027;
+          box-shadow: 0 0 16px rgba(230,0,39,0.55);
         }
         .hino-show-beam {
           position: absolute;
           inset: -20% -10%;
-          background: linear-gradient(115deg, transparent 42%, rgba(204,0,0,0.07) 50%, transparent 58%);
+          background: linear-gradient(115deg, transparent 42%, rgba(230,0,39,0.07) 50%, transparent 58%);
           animation: hinoShowBeam 7s ease-in-out infinite;
           pointer-events: none;
         }
@@ -2563,16 +2918,16 @@ const TeambuildingScoreboardPage: React.FC = () => {
           position: absolute;
           inset: -18%;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(204,0,0,0.16), transparent 68%);
+          background: radial-gradient(circle, rgba(230,0,39,0.16), transparent 68%);
           animation: hinoTbGlow 4.5s ease-in-out infinite;
           z-index: -1;
         }
         .hino-show-eyebrow { animation: hinoShowFadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both; }
         .hino-show-title { font-family: "Barlow Condensed", "Noto Sans Thai", sans-serif; }
         .hino-show-word { display: inline-block; animation: hinoShowFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both; }
-        .hino-show-word-red { margin-left: 0.18em; color: #CC0000; animation-delay: 0.42s; }
+        .hino-show-word-red { margin-left: 0.18em; color: #E60027; animation-delay: 0.42s; }
         .hino-show-rule {
-          background: linear-gradient(90deg, transparent, #CC0000, transparent);
+          background: linear-gradient(90deg, transparent, #E60027, transparent);
           background-size: 200% 100%;
           animation: hinoShowFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both, hinoTbShimmer 3.2s ease-in-out 0.8s infinite;
         }
@@ -2614,8 +2969,8 @@ const TeambuildingScoreboardPage: React.FC = () => {
           to { opacity: 1; transform: scale(1); }
         }
         @keyframes hinoTbPulse {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(204,0,0,0.55); }
-          50% { box-shadow: 0 0 0 7px rgba(204,0,0,0); }
+          0%, 100% { box-shadow: 0 0 0 0 rgba(230,0,39,0.55); }
+          50% { box-shadow: 0 0 0 7px rgba(230,0,39,0); }
         }
         @keyframes hinoTbPulseSoft {
           0%, 100% { opacity: 0.72; }
@@ -2741,8 +3096,8 @@ const TeambuildingScoreboardPage: React.FC = () => {
           100% { opacity: 0.2; transform: rotate(calc(var(--i) * 20deg + 360deg)) translateX(min(28vmin, 30%)) scale(0.5); }
         }
         @keyframes hinoEnterPulse {
-          0%, 100% { transform: scale(1); box-shadow: 0 12px 28px rgba(204,0,0,0.28); }
-          50% { transform: scale(1.035); box-shadow: 0 16px 36px rgba(204,0,0,0.42); }
+          0%, 100% { transform: scale(1); box-shadow: 0 12px 28px rgba(230,0,39,0.28); }
+          50% { transform: scale(1.035); box-shadow: 0 16px 36px rgba(230,0,39,0.42); }
         }
         @keyframes hinoMascotIdle {
           0%, 100% { transform: translateY(0) rotate(-1.5deg); }
@@ -2794,8 +3149,11 @@ const TeambuildingScoreboardPage: React.FC = () => {
         /* จอสั้น / โปรเจคเตอร์ — คงโพเดียมแนวนอน แต่ย่อช่องว่าง */
         @media (max-height: 820px) {
           .hino-tb-header { padding-top: 0.35rem !important; padding-bottom: 0.35rem !important; }
-          .hino-reveal-hint-keys { display: none; }
-          .hino-reveal-ready-orbit { width: min(16vmin, 110px); height: min(16vmin, 110px); }
+          .hino-reveal-ready-orbit {
+            width: min(50vmin, 400px);
+            height: min(26vmin, 200px);
+          }
+          .hino-reveal-ready-logo { max-height: min(24vh, 32vw); }
           .hino-rest-strip { max-height: min(24%, 160px); }
           .hino-mascot { width: min(34%, 110px); }
           .hino-mascot.is-place-1 { width: min(38%, 130px); }
@@ -2810,7 +3168,12 @@ const TeambuildingScoreboardPage: React.FC = () => {
           .hino-podium-crown { display: none; }
           .hino-podium-label { display: none; }
           .hino-podium-pts { display: none; }
-          .hino-reveal-ready-orbit { display: none; }
+          .hino-reveal-ready-orbit {
+            opacity: 0.35;
+            width: min(46vmin, 340px);
+            height: min(22vmin, 160px);
+          }
+          .hino-reveal-ready-logo { max-height: min(20vh, 26vw); max-width: min(94vw, 480px); }
           .hino-mascot { width: min(28%, 84px); margin-bottom: -0.15rem; }
           .hino-mascot.is-place-1 { width: min(32%, 96px); }
           .hino-rest-strip { max-height: min(22%, 120px); }
@@ -2900,7 +3263,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
             gap: 0.45rem 0.7rem;
             text-align: left;
           }
-          .hino-podium-card.is-place-1 { border-bottom-color: #CC0000; }
+          .hino-podium-card.is-place-1 { border-bottom-color: #E60027; }
           .hino-podium-base {
             width: 100%;
             margin: 0.35rem 0 0;
@@ -2932,11 +3295,9 @@ const TeambuildingScoreboardPage: React.FC = () => {
           }
           .hino-rest-strip { max-height: min(32%, 200px); }
           .hino-rest-name { max-width: min(42vw, 8rem); }
-          .hino-reveal-hint-keys { display: none; }
         }
 
         @container orbit-stage (max-height: 480px) {
-          .hino-reveal-hint { padding: 0.25rem 0.5rem; }
           .hino-podium-label { display: none; }
           .hino-rest-strip { max-height: 28%; }
         }
