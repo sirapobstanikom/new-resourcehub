@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import BrandLogo from './BrandLogo';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
-const TARGET = 16;
+const TARGET = 17;
 const DETAILS_MIN_LENGTH = 10;
 
 type DrawRow = {
