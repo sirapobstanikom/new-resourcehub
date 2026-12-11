@@ -13,6 +13,7 @@ dist
 
 # Supabase CLI local cache
 backend/supabase/.temp/
+.tools/
 dist-ssr
 *.local
 

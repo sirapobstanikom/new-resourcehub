@@ -4,6 +4,24 @@
 
 สคริปต์เดิมเรียกคำสั่ง `supabase` โดยตรง แต่เครื่องยังไม่ได้ติดตั้ง CLI → ตอนนี้ใช้ **`npx supabase`** แทน (รันจากโฟลเดอร์รากโปรเจกต์)
 
+## `Error: spawn UNKNOWN` หรือ Device Guard บล็อก `supabase.exe`
+
+บางเครื่อง Windows (โรงเรียน/องค์กร) เปิด **Application Control / Device Guard** แล้วไม่ให้รัน `supabase.exe` จาก `npx` หรือจาก GitHub Releases
+
+ลองรันใน PowerShell:
+
+```powershell
+& "$env:LOCALAPPDATA\npm-cache\_npx\*\node_modules\@supabase\cli-windows-x64\bin\supabase.exe" --version
+```
+
+ถ้าเห็นข้อความประมาณ **An Application Control policy has blocked this file** หรือ **blocked by your organization's Device Guard policy** — **บนเครื่องนี้ deploy ผ่าน CLI ไม่ได้** จนกว่า IT จะอนุญาตไฟล์ หรือคุณใช้วิธีด้านล่างแทน:
+
+1. **Deploy จากเครื่องอื่น** (บ้าน / โน้ตบุ๊กส่วนตัว) ที่รัน `npm run supabase:deploy:send-matches` ได้ — ใช้ token เดียวกันจาก [Account tokens](https://supabase.com/dashboard/account/tokens)
+2. **GitHub Actions** (runner บน cloud ไม่โดน policy เครื่องคุณ) — เก็บ `SUPABASE_ACCESS_TOKEN` ใน repo secrets แล้ว deploy ตอน push
+3. **Dashboard** (ด้านล่าง) — อัปเดตโค้ดฟังก์ชันด้วยมือ
+
+`spawn UNKNOWN` ใน Node มักเป็นอาการเดียวกัน (Windows ปฏิเสธการรัน binary ก่อนที่ CLI จะทำงาน)
+
 ---
 
 ## ขั้นตอน (PowerShell)
