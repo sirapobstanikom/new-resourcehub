@@ -51,6 +51,7 @@ const AdminLayoutWithSidebar: React.FC = () => {
   const isInnovationEvaluatees = location.pathname === '/admin/innovation-evaluatees';
   const isAssessmentLinks = location.pathname === '/admin/assessment-links';
   const isPdfCompress = location.pathname === '/admin/pdf-compress';
+  const isChangePassword = location.pathname === '/admin/change-password';
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const showLeaveManageLink = user?.email != null && ADMIN_LEAVE_MANAGER_EMAILS.includes(user.email);
   type AdminUserRow = {
@@ -427,6 +428,12 @@ const AdminLayoutWithSidebar: React.FC = () => {
           className={`block py-2.5 px-3 rounded-lg text-sm font-medium transition-colors ${isPdfCompress ? 'bg-[#FFCC00]/25 text-gray-900 font-medium' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
         >
           ลดขนาดไฟล์ PDF
+        </Link>
+        <Link
+          to="/admin/change-password"
+          className={`block py-2.5 px-3 rounded-lg text-sm font-medium transition-colors ${isChangePassword ? 'bg-[#FFCC00]/25 text-gray-900 font-medium' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
+        >
+          เปลี่ยนรหัสผ่าน
         </Link>
         <Link
           to="/admin/assessment-links"

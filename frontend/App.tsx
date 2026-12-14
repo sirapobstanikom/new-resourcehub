@@ -16,6 +16,7 @@ const UpdateDetail = lazy(() => import('./components/UpdateDetail'));
 const AIChatModal = lazy(() => import('./components/AIChatModal'));
 const LoginPage = lazy(() => import('./components/LoginPage'));
 const AdminLoginPage = lazy(() => import('./components/AdminLoginPage'));
+const AdminChangePasswordPage = lazy(() => import('./components/AdminChangePasswordPage'));
 const AdminApprovePage = lazy(() => import('./components/AdminApprovePage'));
 const AdminLayoutWithSidebar = lazy(() => import('./components/AdminLayoutWithSidebar'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
@@ -267,6 +268,13 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<RouteFallback />}>
         <AdminApprovePage />
+      </Suspense>
+    );
+  }
+  if (pathname === '/admin/change-password') {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <AdminChangePasswordPage />
       </Suspense>
     );
   }

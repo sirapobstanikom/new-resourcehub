@@ -126,8 +126,14 @@ const AdminLoginPage: React.FC = () => {
             </button>
           </form>
 
-          <p className="text-center text-gray-500 text-sm mt-6">
-            <Link to="/" className="font-medium text-gray-700 hover:underline">← กลับหน้าหลัก</Link>
+          <p className="text-center text-gray-500 text-sm mt-6 space-x-3">
+            <Link to="/admin/change-password" className="font-medium text-gray-700 hover:underline">
+              เปลี่ยนรหัสผ่าน
+            </Link>
+            <span>·</span>
+            <Link to="/" className="font-medium text-gray-700 hover:underline">
+              ← กลับหน้าหลัก
+            </Link>
           </p>
         </div>
       </div>

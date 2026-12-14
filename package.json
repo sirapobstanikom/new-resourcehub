@@ -13,6 +13,7 @@
     "supabase:login": "npx supabase login",
     "supabase:link": "npx supabase link --project-ref axaasphuaaadzjoffznj --workdir backend",
     "supabase:deploy:send-matches": "npx supabase functions deploy send-matches --no-verify-jwt --workdir backend",
-    "supabase:deploy": "npx supabase functions deploy notify-admin-signup --no-verify-jwt --workdir backend && npx supabase functions deploy approve-admin --no-verify-jwt --workdir backend && npx supabase functions deploy admin-login --no-verify-jwt --workdir backend && npx supabase functions deploy send-matches --no-verify-jwt --workdir backend"
+    "supabase:deploy:admin-change-password": "npx supabase functions deploy admin-change-password --no-verify-jwt --workdir backend",
+    "supabase:deploy": "npx supabase functions deploy notify-admin-signup --no-verify-jwt --workdir backend && npx supabase functions deploy approve-admin --no-verify-jwt --workdir backend && npx supabase functions deploy admin-login --no-verify-jwt --workdir backend && npx supabase functions deploy send-matches --no-verify-jwt --workdir backend && npx supabase functions deploy admin-change-password --no-verify-jwt --workdir backend"
   }
 }
