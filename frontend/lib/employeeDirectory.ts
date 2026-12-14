@@ -8,7 +8,7 @@ export const EMPLOYEE_DEPT_LABELS: Record<EmployeeDeptId, string> = {
   trainer: 'วิทยากร',
   ceo: 'CEO',
   sales: 'Sales',
-  production: 'Production',
+  production: 'Marketting&Production',
   admin: 'Admin',
 };
 

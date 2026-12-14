@@ -14,7 +14,7 @@ set
   email = 'arm@minddojo.me',
   username = 'arm',
   full_name = 'นาย อรรถพันธ์ ภู่โต',
-  department = 'Production',
+  department = 'Marketting&Production',
   position = 'Graphic',
   hire_date = coalesce(hire_date, '2026-12-03'::date),
   leave_days_remaining = coalesce(leave_days_remaining, 6)
@@ -26,7 +26,7 @@ set
   email = 'ink@minddojo.me',
   username = 'ink',
   full_name = 'ภัสฌิมา ทองอำพัน',
-  department = 'Production',
+  department = 'Marketting&Production',
   position = 'Marketing',
   phone = '080-051-1812',
   hire_date = coalesce(hire_date, '2026-12-01'::date),
