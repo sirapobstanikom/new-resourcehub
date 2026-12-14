@@ -11,6 +11,13 @@ export const LEAVE_DAY_PART_TIMES: Record<LeaveDayPart, { start: string; end: st
   afternoon: { start: '13:00', end: '17:00' },
 };
 
+/** เสาร์–อาทิตย์ไม่ใช่วันทำงาน (ISO date YYYY-MM-DD) */
+export function isWeekendDate(isoDate: string): boolean {
+  const day = new Date(`${isoDate}T12:00:00Z`).getUTCDay();
+  return day === 0 || day === 6;
+}
+
+/** นับเฉพาะจันทร์–ศุกร์ ในช่วงวันที่ (inclusive) — ข้ามเสาร์–อาทิตย์ */
 export function countWeekdaysInRange(startIso: string, endIso: string): number {
   const start = new Date(startIso + 'T12:00:00Z').getTime();
   const end = new Date(endIso + 'T12:00:00Z').getTime();
@@ -84,7 +91,7 @@ export function formatLeaveSlotLabel(
   return !Number.isNaN(sh) && sh < 12 ? 'ครึ่งวันเช้า' : 'ครึ่งวันบ่าย';
 }
 
-/** โควตาที่ขอใช้ในหน่วยชั่วโมงเทียบเท่า (สำหรับเทียบกับคงเหลือ) */
+/** โควตาที่ขอใช้ในหน่วยชั่วโมงเทียบเท่า (สำหรับเทียบกับคงเหลือ) — ไม่นับเสาร์–อาทิตย์ */
 export function requestedLeaveHoursEquivalent(
   startDate: string,
   endDate: string,
@@ -94,6 +101,8 @@ export function requestedLeaveHoursEquivalent(
   if (startDate !== endDate) {
     return countWeekdaysInRange(startDate, endDate) * 8;
   }
+  // ลาวันเดียวตรงเสาร์/อาทิตย์ = ไม่หักโควตา
+  if (isWeekendDate(startDate)) return 0;
   if (!startTime?.trim() || !endTime?.trim()) return 8;
   const h = hoursBetweenTimes(startTime, endTime);
   if (h >= 7.5) return 8;

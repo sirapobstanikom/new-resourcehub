@@ -153,3 +153,116 @@ export function formatYearsOfServiceLabel(yearsExact: number | null): string {
   if (months <= 0) return `${whole} ปี`;
   return `${whole} ปี ${months} เดือน`;
 }
+
+/** ข้อมูล milestone เมื่อครบเกณฑ์สิทธิ์วันลาขั้นถัดไป */
+export type LeaveEntitlementMilestone = {
+  minYears: number;
+  personalVacationDays: number;
+  previousDays: number;
+  label: string;
+  /** จำนวนวันที่ต้องบวกเข้า leave_days_remaining (ถ้ามี) */
+  daysAdded?: number;
+};
+
+/** จำนวนวันลาที่ต้องเพิ่มเมื่อขยับจากขั้นที่เคย ack แล้ว → ขั้นปัจจุบัน */
+export function leaveEntitlementMilestoneDelta(
+  milestone: LeaveEntitlementMilestone,
+  ackedMinYears: number | null,
+): number {
+  const fromDays =
+    ackedMinYears == null
+      ? milestone.previousDays
+      : entitlementForTenureYears(ackedMinYears).personalVacationDays;
+  return Math.max(0, Math.round((milestone.personalVacationDays - fromDays) * 10) / 10);
+}
+
+function leaveMilestoneAckStorageKey(email: string): string {
+  return `leave_entitlement_milestone_ack:${email.trim().toLowerCase()}`;
+}
+
+/** อ่าน minYears ของสิทธิ์ที่เคย acknowledge แล้ว (null = ยังไม่เคย) */
+export function getAckedLeaveEntitlementMinYears(email: string | null | undefined): number | null {
+  if (!email) return null;
+  try {
+    const raw = localStorage.getItem(leaveMilestoneAckStorageKey(email));
+    if (raw == null || raw === '') return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+/** บันทึกว่าเคยเห็นป๊อปอัปสิทธิ์ขั้นนี้แล้ว */
+export function ackLeaveEntitlementMinYears(email: string | null | undefined, minYears: number): void {
+  if (!email) return;
+  try {
+    const prev = getAckedLeaveEntitlementMinYears(email);
+    const next = prev == null ? minYears : Math.max(prev, minYears);
+    localStorage.setItem(leaveMilestoneAckStorageKey(email), String(next));
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+function milestoneAnniversaryUtc(hireDateIso: string, minYears: number): Date | null {
+  const hire = new Date(`${String(hireDateIso).slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(hire.getTime())) return null;
+  const anniversary = new Date(hire);
+  anniversary.setUTCFullYear(hire.getUTCFullYear() + minYears);
+  return anniversary;
+}
+
+/** สิทธิ์ขั้นปัจจุบันถ้าครบเกณฑ์เพิ่มวันแล้ว (ไม่รวมขั้นเริ่มต้น 0 ปี) */
+export function getCurrentLeaveEntitlementMilestone(
+  hireDateIso: string | null | undefined,
+  asOf = new Date(),
+): LeaveEntitlementMilestone | null {
+  const y = yearsOfService(hireDateIso, asOf);
+  if (y == null) return null;
+  const tier = entitlementForTenureYears(Math.floor(y));
+  if (tier.minYears <= 0) return null;
+  const prev = [...PERSONAL_VACATION_BY_TENURE]
+    .filter((t) => t.minYears < tier.minYears)
+    .sort((a, b) => a.minYears - b.minYears)
+    .pop();
+  return {
+    minYears: tier.minYears,
+    personalVacationDays: tier.personalVacationDays,
+    previousDays: prev?.personalVacationDays ?? 0,
+    label: tier.label,
+  };
+}
+
+/**
+ * ป๊อปอัปยินดีด้วยเมื่อครบสิทธิ์ — แสดงครั้งเดียวต่อขั้น
+ * - ถ้ายังไม่เคยเข้าหน้านี้: baseline เงียบเมื่อครบมานานแล้ว (>60 วัน) เพื่อไม่รบกวนคนเก่า
+ * - ถ้าเคยเข้าแล้วและเพิ่งขยับขั้น: แสดงทันที
+ */
+export function shouldShowLeaveEntitlementMilestone(
+  email: string | null | undefined,
+  hireDateIso: string | null | undefined,
+  asOf = new Date(),
+): LeaveEntitlementMilestone | null {
+  if (!email || isUnlimitedLeaveEmail(email)) return null;
+  const milestone = getCurrentLeaveEntitlementMilestone(hireDateIso, asOf);
+  if (!milestone || !hireDateIso) return null;
+
+  const acked = getAckedLeaveEntitlementMinYears(email);
+  if (acked != null && milestone.minYears <= acked) return null;
+
+  const anniversary = milestoneAnniversaryUtc(hireDateIso, milestone.minYears);
+  if (!anniversary || asOf.getTime() < anniversary.getTime()) return null;
+
+  if (acked == null) {
+    const daysSince =
+      (asOf.getTime() - anniversary.getTime()) / (24 * 60 * 60 * 1000);
+    // คนที่ครบมานานแล้ว: จำเงียบ ไม่เด้งย้อนหลังตอน deploy
+    if (daysSince > 60) {
+      ackLeaveEntitlementMinYears(email, milestone.minYears);
+      return null;
+    }
+  }
+
+  return milestone;
+}

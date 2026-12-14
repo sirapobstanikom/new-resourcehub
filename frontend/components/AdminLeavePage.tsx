@@ -9,6 +9,7 @@ import {
   type LeaveDayPart,
   countWeekdaysInRange,
   formatLeaveSlotLabel,
+  isWeekendDate,
   requestedLeaveHoursEquivalent,
 } from '../lib/leaveUnits';
 import {
@@ -26,12 +27,18 @@ import {
 import {
   FIXED_LEAVE_ENTITLEMENT,
   PERSONAL_VACATION_BY_TENURE,
+  ackLeaveEntitlementMinYears,
+  entitlementForTenureYears,
   entitledPersonalVacationDays,
   formatEntitlementForHireDate,
   formatEntitlementFromLeaveDays,
   formatYearsOfServiceLabel,
+  getAckedLeaveEntitlementMinYears,
   isUnlimitedLeaveEmail,
+  leaveEntitlementMilestoneDelta,
+  shouldShowLeaveEntitlementMilestone,
   yearsOfService,
+  type LeaveEntitlementMilestone,
 } from '../lib/leaveEntitlement';
 /** ตัวเลือกในฟอร์ม — ลากิจ+พักร้อนรวมเป็นกลุ่มเดียว */
 const LEAVE_TYPES = [
@@ -135,13 +142,6 @@ function formatDateTime24(iso: string | null | undefined): string {
   return `${date} ${time}`;
 }
 
-/** ตรวจว่าวันนี้เป็นเสาร์หรืออาทิตย์ (ISO date YYYY-MM-DD) */
-function isWeekend(isoDate: string): boolean {
-  const d = new Date(isoDate + 'T12:00:00Z');
-  const day = d.getUTCDay();
-  return day === 0 || day === 6;
-}
-
 const MAX_LEAVE_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const LEAVE_ATTACHMENT_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,application/pdf';
 
@@ -190,8 +190,9 @@ function toDateKey(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-/** ตรวจว่าช่วงลาทับกับวันนี้หรือไม่ (end_date เป็น inclusive) */
+/** ตรวจว่าช่วงลาทับกับวันนี้หรือไม่ (end_date เป็น inclusive) — เสาร์–อาทิตย์ไม่แสดงว่าใครลา */
 function leaveOverlapsDay(row: LeaveRequestRow, dayKey: string): boolean {
+  if (isWeekendDate(dayKey)) return false;
   const start = row.start_date;
   const end = row.end_date;
   if (!start) return false;
@@ -353,6 +354,9 @@ const AdminLeavePage: React.FC = () => {
     unpaid_remaining: number;
   } | null>(null);
   const [myHireDate, setMyHireDate] = useState<string | null>(null);
+  const [entitlementMilestonePopup, setEntitlementMilestonePopup] =
+    useState<LeaveEntitlementMilestone | null>(null);
+  const entitlementMilestoneApplyingRef = React.useRef(false);
   type StaffLeaveBalanceRow = {
     email: string;
     username: string | null;
@@ -665,6 +669,135 @@ const AdminLeavePage: React.FC = () => {
       }
     });
   }, []);
+
+  // ครบสิทธิ์ตามอายุงาน → บวกวันลาคงเหลือทันที (RPC) + ป๊อปอัปครั้งเดียวต่อขั้น
+  useEffect(() => {
+    if (!isSupabaseConfigured || !user?.email) return;
+    if (isUnlimitedLeaveEmail(user.email)) return;
+    if (entitlementMilestoneApplyingRef.current) return;
+    entitlementMilestoneApplyingRef.current = true;
+
+    let cancelled = false;
+    let settled = false;
+    const email = user.email.trim().toLowerCase();
+
+    const applyLocalFallback = async () => {
+      if (myHireDate == null) {
+        entitlementMilestoneApplyingRef.current = false;
+        return;
+      }
+      const milestone = shouldShowLeaveEntitlementMilestone(email, myHireDate);
+      if (!milestone) return;
+      const acked = getAckedLeaveEntitlementMinYears(email);
+      const daysAdded = leaveEntitlementMilestoneDelta(milestone, acked);
+      if (daysAdded > 0) {
+        const { data, error: readErr } = await supabase
+          .from('admin_users')
+          .select('leave_days_remaining')
+          .ilike('email', email)
+          .maybeSingle();
+        if (readErr || !data) {
+          entitlementMilestoneApplyingRef.current = false;
+          return;
+        }
+        const current = Number(
+          (data as { leave_days_remaining?: number | null }).leave_days_remaining ?? 0,
+        );
+        const newDays = Math.round((current + daysAdded) * 10) / 10;
+        const { error: updErr } = await supabase
+          .from('admin_users')
+          .update({ leave_days_remaining: newDays })
+          .ilike('email', email);
+        if (updErr) {
+          console.warn('[leave] tenure bump fallback failed:', updErr.message);
+          entitlementMilestoneApplyingRef.current = false;
+          return;
+        }
+        if (!cancelled) {
+          setLeaveBalance((prev) =>
+            prev ? { ...prev, leave_days_remaining: newDays } : prev,
+          );
+        }
+      }
+      ackLeaveEntitlementMinYears(email, milestone.minYears);
+      if (!cancelled) setEntitlementMilestonePopup({ ...milestone, daysAdded });
+    };
+
+    const run = async () => {
+      const { data, error } = await supabase.rpc('ensure_tenure_leave_entitlement_bump');
+      if (cancelled) return;
+      settled = true;
+
+      if (error) {
+        if (/could not find|does not exist|schema cache/i.test(error.message)) {
+          await applyLocalFallback();
+          return;
+        }
+        console.warn('[leave] ensure_tenure_leave_entitlement_bump:', error.message);
+        entitlementMilestoneApplyingRef.current = false;
+        return;
+      }
+
+      const payload = data as {
+        bumped?: Array<{
+          email?: string;
+          min_years?: number;
+          days_added?: number;
+          previous_days?: number;
+          personal_vacation_days?: number;
+          new_remaining?: number;
+        }>;
+      } | null;
+      const mine = (payload?.bumped ?? []).find(
+        (b) => String(b.email ?? '').trim().toLowerCase() === email,
+      );
+      if (!mine) return;
+
+      const minYears = Number(mine.min_years ?? 0);
+      const daysAdded = Number(mine.days_added ?? 0);
+      const newRemaining = Number(mine.new_remaining);
+      const tier = entitlementForTenureYears(minYears);
+
+      if (Number.isFinite(newRemaining)) {
+        setLeaveBalance((prev) =>
+          prev ? { ...prev, leave_days_remaining: newRemaining } : prev,
+        );
+        setStaffBalances((prev) =>
+          prev.map((row) =>
+            row.email.trim().toLowerCase() === email
+              ? {
+                  ...row,
+                  leave_days_remaining: newRemaining,
+                  leave_days_total:
+                    Math.round((newRemaining + row.leave_days_used) * 10) / 10,
+                }
+              : row,
+          ),
+        );
+      }
+
+      ackLeaveEntitlementMinYears(email, minYears);
+      setEntitlementMilestonePopup({
+        minYears,
+        personalVacationDays: Number(
+          mine.personal_vacation_days ?? tier.personalVacationDays,
+        ),
+        previousDays: Number(mine.previous_days ?? 0),
+        label: tier.label,
+        daysAdded,
+      });
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+      if (!settled) entitlementMilestoneApplyingRef.current = false;
+    };
+  }, [user?.email, myHireDate]);
+
+  const dismissEntitlementMilestonePopup = () => {
+    setEntitlementMilestonePopup(null);
+  };
 
   // โหลดวันลาคงเหลือ + ที่ใช้ไป (เฉพาะลากิจ/พักร้อน) — สิทธิ์ = คงเหลือ + ใช้ไป (ไม่นับซ้ำ)
   useEffect(() => {
@@ -1851,7 +1984,7 @@ const AdminLeavePage: React.FC = () => {
               ช่วงนี้มีแต่เสาร์–อาทิตย์ จึงยังไม่นับเป็นวันลา — เลือกให้มีอย่างน้อย 1 วันทำงาน (จันทร์–ศุกร์)
             </p>
           )}
-          {startDate && endDate && startDate === endDate && !isWeekend(startDate) && (
+          {startDate && endDate && startDate === endDate && !isWeekendDate(startDate) && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">ลา 1 วัน — เต็มวันหรือครึ่งวัน</label>
               {leaveType === 'wfh' ? (
@@ -2018,10 +2151,13 @@ const AdminLeavePage: React.FC = () => {
                 >
                   {cells.map(({ date, isCurrentMonth }) => {
                     const dayKey = toDateKey(date);
-                    const dayLeaves = approvedLeaves.filter((row) => leaveOverlapsDay(row, dayKey));
-                    const isToday = dayKey === toDateKey(new Date());
                     const dow = date.getDay();
                     const isWeekendCell = dow === 0 || dow === 6;
+                    // เสาร์–อาทิตย์ไม่ใช่วันทำงาน — ไม่แสดงว่าใครลา
+                    const dayLeaves = isWeekendCell
+                      ? []
+                      : approvedLeaves.filter((row) => leaveOverlapsDay(row, dayKey));
+                    const isToday = dayKey === toDateKey(new Date());
                     const preview = dayLeaves.slice(0, 2);
                     const extra = dayLeaves.length - preview.length;
                     const openDay = () => {
@@ -2054,14 +2190,24 @@ const AdminLeavePage: React.FC = () => {
                         }
                         className={`min-h-0 border-r border-b border-[#D6D4CC] p-0.5 sm:p-1.5 flex flex-col gap-0.5 overflow-hidden transition-colors ${
                           isCurrentMonth ? '' : 'opacity-35'
-                        } ${isWeekendCell && isCurrentMonth ? 'bg-gray-50' : ''} ${
-                          isToday ? 'bg-yellow-400/10 ring-1 ring-inset ring-yellow-400/35' : ''
-                        } ${dayLeaves.length > 0 ? 'cursor-pointer hover:bg-gray-100' : ''}`}
+                        } ${
+                          isWeekendCell && isCurrentMonth
+                            ? 'bg-amber-50/80'
+                            : ''
+                        } ${isToday && !isWeekendCell ? 'bg-yellow-400/10 ring-1 ring-inset ring-yellow-400/35' : ''} ${
+                          dayLeaves.length > 0 ? 'cursor-pointer hover:bg-gray-100' : ''
+                        }`}
                       >
                         <div className="flex items-center justify-between gap-0.5 shrink-0">
                           <span
                             className={`inline-flex w-5 h-5 sm:w-6 sm:h-6 items-center justify-center rounded-full text-[11px] sm:text-xs font-semibold ${
-                              isToday ? 'bg-yellow-400 text-black' : isCurrentMonth ? 'text-gray-900' : 'text-gray-500'
+                              isToday && !isWeekendCell
+                                ? 'bg-yellow-400 text-black'
+                                : isWeekendCell && isCurrentMonth
+                                  ? 'text-amber-700'
+                                  : isCurrentMonth
+                                    ? 'text-gray-900'
+                                    : 'text-gray-500'
                             }`}
                           >
                             {date.getDate()}
@@ -2549,6 +2695,56 @@ alter table public.leave_requests add column if not exists approved_at timestamp
           )}
         </section>
       </main>
+
+      {/* ป๊อปอัปยินดีด้วย — ครบสิทธิ์วันลาตามอายุงาน (ครั้งเดียวต่อขั้น) */}
+      {entitlementMilestonePopup && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm"
+          style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
+          onClick={dismissEntitlementMilestonePopup}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="leave-entitlement-milestone-title"
+        >
+          <div
+            className="rounded-t-2xl sm:rounded-2xl border border-amber-200 bg-white shadow-xl max-w-md w-full p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="leave-entitlement-milestone-title" className="text-lg font-bold text-amber-800">
+              ยินดีด้วย!
+            </h3>
+            <p className="text-sm text-gray-700 leading-relaxed">
+              คุณทำงานครบ{' '}
+              <span className="font-semibold text-gray-900">{entitlementMilestonePopup.minYears} ปี</span>{' '}
+              ตามสิทธิได้รับวันลาเพิ่มเป็น{' '}
+              <span className="font-semibold text-amber-800">
+                {entitlementMilestonePopup.personalVacationDays} วัน/ปี
+              </span>
+              {entitlementMilestonePopup.previousDays > 0 ? (
+                <span className="text-gray-500">
+                  {' '}
+                  (จากเดิม {entitlementMilestonePopup.previousDays} วัน)
+                </span>
+              ) : null}
+            </p>
+            {(entitlementMilestonePopup.daysAdded ?? 0) > 0 ? (
+              <p className="text-sm text-emerald-800 font-medium">
+                ระบบปรับวันลาคงเหลือให้แล้ว +{entitlementMilestonePopup.daysAdded} วัน
+              </p>
+            ) : null}
+            <p className="text-xs text-gray-500">
+              สิทธิ์ลากิจ / ลาพักร้อน · {entitlementMilestonePopup.label}
+            </p>
+            <button
+              type="button"
+              onClick={dismissEntitlementMilestonePopup}
+              className="w-full py-2.5 rounded-xl bg-amber-600 text-white font-medium hover:bg-amber-700 transition-colors"
+            >
+              รับทราบ
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ป๊อปอัปรายละเอียดการลารายวัน (เมื่อคนลามากกว่า 5 คน) */}
       {selectedDayLeaves && selectedDayKey && (
