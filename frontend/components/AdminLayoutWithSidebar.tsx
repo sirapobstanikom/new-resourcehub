@@ -9,6 +9,7 @@ import {
   EMPLOYEES,
   type EmployeeDeptId,
 } from '../lib/employeeDirectory';
+import { isUnlimitedLeaveEmail } from '../lib/leaveEntitlement';
 
 const ADMIN_LEAVE_MANAGER_EMAILS = ['pink@minddojo.me', 'koy@minddojo.me', 'tonji@minddojo.me'];
 const DEPRECATED_ADMIN_EMAIL = 'admin@minddojo.me';
@@ -251,7 +252,9 @@ const AdminLayoutWithSidebar: React.FC = () => {
           <p>
             <span className="text-gray-500">ลากิจ / พักร้อน (รวม)</span>{' '}
             <span className="font-bold text-yellow-800">
-              {adminUser?.leave_days_remaining ?? 10} วัน
+              {isUnlimitedLeaveEmail(user?.email)
+                ? 'ไม่จำกัด (CEO)'
+                : `${adminUser?.leave_days_remaining ?? 10} วัน`}
             </span>
           </p>
           <p>

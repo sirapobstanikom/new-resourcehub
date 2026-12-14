@@ -23,6 +23,16 @@ import {
   weekdayIndex,
   fridayKey,
 } from '../lib/wfhFridaySwap';
+import {
+  FIXED_LEAVE_ENTITLEMENT,
+  PERSONAL_VACATION_BY_TENURE,
+  entitledPersonalVacationDays,
+  formatEntitlementForHireDate,
+  formatEntitlementFromLeaveDays,
+  formatYearsOfServiceLabel,
+  isUnlimitedLeaveEmail,
+  yearsOfService,
+} from '../lib/leaveEntitlement';
 /** ตัวเลือกในฟอร์ม — ลากิจ+พักร้อนรวมเป็นกลุ่มเดียว */
 const LEAVE_TYPES = [
   { id: 'personal_vacation', label: 'ลากิจ / ลาพักร้อน' },
@@ -224,7 +234,7 @@ function shortLeaveName(row: LeaveRequestRow): string {
 }
 
 const ADMIN_LEAVE_MANAGER_EMAILS = ['pink@minddojo.me', 'koy@minddojo.me', 'tonji@minddojo.me'];
-const FORCED_MONTHLY_WFH_EMAILS = ['noon@minddojo.me', 'nahm@minddojo.me'];
+const FORCED_MONTHLY_WFH_EMAILS = ['nahm@minddojo.me'];
 /** ใบลาที่บันทึก/อนุมัติโดยระบบ — ไม่แสดงในรายการลาที่อนุมัติแล้วของทุกคน */
 const SYSTEM_LEAVE_APPROVER_EMAIL = 'system@minddojo.me';
 
@@ -342,6 +352,25 @@ const AdminLeavePage: React.FC = () => {
     annual_remaining: number;
     unpaid_remaining: number;
   } | null>(null);
+  const [myHireDate, setMyHireDate] = useState<string | null>(null);
+  type StaffLeaveBalanceRow = {
+    email: string;
+    username: string | null;
+    full_name: string | null;
+    department: string | null;
+    hire_date: string | null;
+    leave_days_remaining: number;
+    leave_days_used: number;
+    leave_days_total: number;
+    sick_remaining: number;
+    unpaid_remaining: number;
+  };
+  const [staffBalances, setStaffBalances] = useState<StaffLeaveBalanceRow[]>([]);
+  const [staffBalancesLoading, setStaffBalancesLoading] = useState(false);
+  const [staffBalancesError, setStaffBalancesError] = useState<string | null>(null);
+  const [hasHireDateColumn, setHasHireDateColumn] = useState(false);
+  const [staffBalancesOpen, setStaffBalancesOpen] = useState(true);
+  const [myLeaveDaysUsed, setMyLeaveDaysUsed] = useState(0);
   const [wfhUsedThisMonth, setWfhUsedThisMonth] = useState<boolean>(false);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -380,8 +409,17 @@ const AdminLeavePage: React.FC = () => {
 
   // รวมยอดคงเหลือในรูป "ชั่วโมงเทียบเท่า" โดย 1 วัน = 8 ชั่วโมง
   // เพื่อให้กรณีเดิมที่ระบบเก็บ days+hours สามารถตัดสินว่า "คงเหลือ 0" ได้ตรงกันทั้ง UI และ logic
+  const isCeoUnlimitedLeave = isUnlimitedLeaveEmail(user?.email);
+
   const getLeaveRemainingHoursEquivalent = (leaveTypeId: string): number => {
     if (!leaveBalance) return 0;
+    // CEO: ลากิจ/พักร้อน (และประเภทเก่า personal/vacation) ไม่จำกัด
+    if (
+      isCeoUnlimitedLeave &&
+      (leaveTypeId === 'personal_vacation' || leaveTypeId === 'personal' || leaveTypeId === 'vacation')
+    ) {
+      return 999999;
+    }
     switch (leaveTypeId) {
       case 'personal_vacation':
         return (leaveBalance.leave_days_remaining ?? 0) * 8;
@@ -572,32 +610,195 @@ const AdminLeavePage: React.FC = () => {
 
   useEffect(() => {
     if (!isSupabaseConfigured || !user?.email) return;
-    supabase
-      .from('admin_users')
-      .select('leave_days_remaining, personal_remaining, sick_remaining, annual_remaining, unpaid_remaining')
-      .eq('email', user.email)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) {
-          const d = data as {
-            leave_days_remaining?: number;
-            personal_remaining?: number;
-            sick_remaining?: number;
-            annual_remaining?: number;
-            unpaid_remaining?: number;
-          };
-          setLeaveBalance({
-            leave_days_remaining: d.leave_days_remaining ?? 10,
-            personal_remaining: d.personal_remaining ?? 15,
-            sick_remaining: d.sick_remaining ?? 30,
-            annual_remaining: d.annual_remaining ?? 6,
-            unpaid_remaining: d.unpaid_remaining ?? 0,
-          });
-        } else {
-          setLeaveBalance({ leave_days_remaining: 10, personal_remaining: 15, sick_remaining: 30, annual_remaining: 6, unpaid_remaining: 0 });
-        }
-      });
+    const loadMine = async () => {
+      const base =
+        'leave_days_remaining, personal_remaining, sick_remaining, annual_remaining, unpaid_remaining';
+      let { data, error } = await supabase
+        .from('admin_users')
+        .select(`${base}, hire_date`)
+        .ilike('email', user.email.trim())
+        .maybeSingle();
+      if (error && /hire_date/i.test(error.message)) {
+        ({ data, error } = await supabase
+          .from('admin_users')
+          .select(base)
+          .ilike('email', user.email.trim())
+          .maybeSingle());
+      }
+      if (data) {
+        const d = data as {
+          leave_days_remaining?: number;
+          personal_remaining?: number;
+          sick_remaining?: number;
+          annual_remaining?: number;
+          unpaid_remaining?: number;
+          hire_date?: string | null;
+        };
+        setLeaveBalance({
+          leave_days_remaining: d.leave_days_remaining ?? 10,
+          personal_remaining: d.personal_remaining ?? 15,
+          sick_remaining: d.sick_remaining ?? 30,
+          annual_remaining: d.annual_remaining ?? 6,
+          unpaid_remaining: d.unpaid_remaining ?? 0,
+        });
+        setMyHireDate(d.hire_date ?? null);
+      } else {
+        setLeaveBalance({
+          leave_days_remaining: 10,
+          personal_remaining: 15,
+          sick_remaining: 30,
+          annual_remaining: 6,
+          unpaid_remaining: 0,
+        });
+        setMyHireDate(null);
+      }
+    };
+    void loadMine();
   }, [user?.email]);
+
+  // รีเซ็ตโควตาอัตโนมัติเมื่อข้ามปี (1 ม.ค.) — ปีแรกแค่ init ไม่ตัดของเดิมที่เกิน
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    void supabase.rpc('ensure_annual_leave_reset').then(({ error }) => {
+      if (error && !/could not find|does not exist|schema cache/i.test(error.message)) {
+        console.warn('[leave] ensure_annual_leave_reset:', error.message);
+      }
+    });
+  }, []);
+
+  // โหลดวันลาคงเหลือ + ที่ใช้ไป (เฉพาะลากิจ/พักร้อน) — สิทธิ์ = คงเหลือ + ใช้ไป (ไม่นับซ้ำ)
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    // เฉพาะลากิจ / พักร้อน เท่านั้น — ไม่นับ sick / wfh / unpaid / other
+    const PERSONAL_LEAVE_TYPES = new Set(['personal_vacation', 'personal', 'vacation']);
+    const roundDays = (n: number) => Math.round(Math.max(0, n) * 10) / 10;
+    const year = new Date().getFullYear();
+    const yearStart = `${year}-01-01`;
+    const yearEnd = `${year}-12-31`;
+
+    const run = async () => {
+      setStaffBalancesLoading(true);
+      setStaffBalancesError(null);
+      const baseSelect =
+        'email, username, full_name, department, leave_days_remaining, sick_remaining, unpaid_remaining';
+      let withHire = true;
+      let { data, error } = await supabase
+        .from('admin_users')
+        .select(`${baseSelect}, hire_date`)
+        .order('full_name', { ascending: true });
+      if (error && /hire_date/i.test(error.message)) {
+        withHire = false;
+        ({ data, error } = await supabase.from('admin_users').select(baseSelect).order('full_name', { ascending: true }));
+      }
+      if (error) {
+        setStaffBalancesLoading(false);
+        setStaffBalancesError(error.message);
+        setStaffBalances([]);
+        setHasHireDateColumn(false);
+        return;
+      }
+      setHasHireDateColumn(withHire);
+
+      // ดึงใบลาครั้งเดียว แล้ว dedupe ด้วย id — กันนับซ้ำจากหลายแหล่ง
+      const { data: usedRows, error: usedErr } = await supabase
+        .from('leave_requests')
+        .select('id, user_email, leave_type, start_date, end_date, start_time, end_time, status')
+        .eq('status', 'approved')
+        .limit(5000);
+
+      type UsedRow = {
+        id?: string;
+        user_email?: string | null;
+        leave_type?: string | null;
+        status?: string | null;
+        start_date?: string | null;
+        end_date?: string | null;
+        start_time?: string | null;
+        end_time?: string | null;
+      };
+
+      const seenIds = new Set<string>();
+      const usedHoursByEmail = new Map<string, number>();
+
+      const consider = (r: UsedRow) => {
+        if ((r.status || '').toLowerCase() !== 'approved') return;
+        if (!PERSONAL_LEAVE_TYPES.has(String(r.leave_type || ''))) return;
+        const start = String(r.start_date || '').slice(0, 10);
+        const end = String(r.end_date || '').slice(0, 10);
+        if (!start || !end) return;
+        if (end < yearStart || start > yearEnd) return;
+        const dedupeKey =
+          r.id != null && String(r.id)
+            ? `id:${r.id}`
+            : `k:${String(r.user_email || '').trim().toLowerCase()}|${r.leave_type}|${start}|${end}|${r.start_time || ''}|${r.end_time || ''}`;
+        if (seenIds.has(dedupeKey)) return;
+        seenIds.add(dedupeKey);
+        const email = String(r.user_email || '')
+          .trim()
+          .toLowerCase();
+        if (!email) return;
+        const hours = requestedLeaveHoursEquivalent(start, end, r.start_time, r.end_time);
+        if (hours <= 0) return;
+        usedHoursByEmail.set(email, (usedHoursByEmail.get(email) ?? 0) + hours);
+      };
+
+      if (!usedErr && usedRows) {
+        for (const r of usedRows as UsedRow[]) consider(r);
+      } else {
+        // fallback ถ้า query หลักไม่ได้ — ใช้รายการบนหน้า แต่ยัง dedupe
+        for (const r of [...leaveList, ...approvedLeaves, ...myLeaveList] as UsedRow[]) consider(r);
+      }
+
+      const parseRemaining = (raw: unknown): number => {
+        if (raw == null || raw === '') return 10;
+        const n = Number(raw);
+        return Number.isFinite(n) ? n : 10;
+      };
+
+      const rows = ((data ?? []) as Array<Record<string, unknown>>)
+        .map((d) => {
+          const email = String(d.email ?? '');
+          const emailKey = email.trim().toLowerCase();
+          // คงเหลือเฉพาะโควตาลากิจ/พักร้อน (leave_days_remaining) — ไม่รวมป่วย/WFH/ไม่รับเงิน
+          const remaining = parseRemaining(d.leave_days_remaining);
+          const usedDays = roundDays((usedHoursByEmail.get(emailKey) ?? 0) / 8);
+          return {
+            email,
+            username: (d.username as string | null) ?? null,
+            full_name: (d.full_name as string | null) ?? null,
+            department: (d.department as string | null) ?? null,
+            hire_date: withHire ? ((d.hire_date as string | null) ?? null) : null,
+            leave_days_remaining: remaining,
+            leave_days_used: usedDays,
+            leave_days_total: roundDays(remaining + usedDays),
+            sick_remaining: Number(d.sick_remaining ?? 30),
+            unpaid_remaining: Number(d.unpaid_remaining ?? 0),
+          };
+        })
+        .filter((r) => r.email);
+      // เรียงตามอายุงานมาก → น้อย (ไม่มีวันเริ่มงานไปท้าย)
+      rows.sort((a, b) => {
+        const ya = yearsOfService(a.hire_date);
+        const yb = yearsOfService(b.hire_date);
+        if (ya == null && yb == null) {
+          return (a.full_name || a.email).localeCompare(b.full_name || b.email, 'th');
+        }
+        if (ya == null) return 1;
+        if (yb == null) return -1;
+        if (yb !== ya) return yb - ya;
+        return (a.full_name || a.email).localeCompare(b.full_name || b.email, 'th');
+      });
+      setStaffBalances(rows);
+
+      if (user?.email) {
+        const meKey = user.email.trim().toLowerCase();
+        const me = rows.find((r) => r.email.trim().toLowerCase() === meKey);
+        setMyLeaveDaysUsed(me?.leave_days_used ?? 0);
+      }
+      setStaffBalancesLoading(false);
+    };
+    void run();
+  }, [submitted, leaveList, approvedLeaves, myLeaveList, user?.email]);
 
   useEffect(() => {
     if (leaveType !== 'sick') setSickAttachment(null);
@@ -1231,18 +1432,229 @@ const AdminLeavePage: React.FC = () => {
 
         {leaveBalance !== null && (
           <div className="rounded-xl border border-[#D6D4CC] bg-white px-4 py-3 text-sm text-gray-700">
-            <span className="font-medium text-gray-700">ลาคงเหลือ (ปี {currentYear}):</span>{' '}
-            ลากิจ / พักร้อน (รวม) {formatDayValue(leaveBalance.leave_days_remaining)} · ลาป่วย{' '}
-            {formatDayValue(leaveBalance.sick_remaining)} ·{' '}
+            <span className="font-medium text-gray-700">ลาคงเหลือของคุณ (ปี {currentYear}):</span>{' '}
+            {isCeoUnlimitedLeave ? (
+              <>
+                ลากิจ / พักร้อน <span className="font-semibold text-amber-800">ไม่จำกัด (CEO)</span>
+              </>
+            ) : (
+              <>ลากิจ / พักร้อน (รวม) {formatDayValue(leaveBalance.leave_days_remaining)}</>
+            )}{' '}
+            · ลาป่วย {formatDayValue(leaveBalance.sick_remaining)} ·{' '}
             {isForcedMonthlyWfhUser
               ? 'WFH ทุกวันศุกร์ (ตั้งค่าประจำ) — สลับไปวันอื่นได้จากฟอร์มด้านล่าง'
               : `WFH 1 วัน/เดือน (เดือนนี้${wfhUsedThisMonth ? 'ใช้แล้ว — ลาอีกได้เดือนถัดไป' : 'ยังใช้ได้'})`}{' '}
             · ลาไม่รับเงิน {formatDayValue(leaveBalance.unpaid_remaining)}
+            {isCeoUnlimitedLeave ? (
+              <span className="block mt-2 text-xs text-amber-800">
+                สิทธิ์: ไม่จำกัดโควตาลากิจ/พักร้อน (CEO) · ใช้ไปปีนี้ {formatDayValue(myLeaveDaysUsed)}
+              </span>
+            ) : (
+              <>
+                <span className="block mt-2 text-xs text-amber-800">
+                  สิทธิ์ตามอายุงาน: {formatEntitlementForHireDate(myHireDate)}
+                  <span className="text-gray-500">
+                    {' '}
+                    · ใช้ไป {formatDayValue(myLeaveDaysUsed)} · คงเหลือ{' '}
+                    {formatDayValue(leaveBalance.leave_days_remaining)}
+                    {entitledPersonalVacationDays(myHireDate) != null
+                      ? ` · รวมปีนี้ ${formatDayValue(
+                          Math.round((leaveBalance.leave_days_remaining + myLeaveDaysUsed) * 10) / 10,
+                        )} / สิทธิ์ ${formatDayValue(entitledPersonalVacationDays(myHireDate)!)}`
+                      : ''}
+                  </span>
+                </span>
+                <span className="block mt-1 text-[11px] text-gray-500">
+                  ทุกวันที่ 1 ม.ค. ระบบรีเซ็ตโควตาลากิจ/พักร้อนให้ไม่เกินสิทธิ์ตามอายุงาน (ของเดิมที่เกินปีนี้ยังใช้ได้จนกว่าจะรีเซ็ต)
+                </span>
+              </>
+            )}
             <span className="block mt-2 text-gray-500 text-xs">
               ยื่นลากิจหรือลาพักร้อนเลือกประเภทเดียวกัน &quot;ลากิจ / ลาพักร้อน&quot; — ระบบหักจากโควตาทั้งสองกลุ่มรวมกัน
             </span>
           </div>
         )}
+
+        <section className="rounded-2xl border border-[#D6D4CC] bg-white overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setStaffBalancesOpen((o) => !o)}
+            className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 text-left hover:bg-gray-50 transition"
+          >
+            <span className="font-bold text-gray-700">วันลาของแต่ละคน</span>
+            <svg
+              className={`w-5 h-5 text-gray-400 shrink-0 transition-transform ${staffBalancesOpen ? 'rotate-180' : ''}`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          {staffBalancesOpen && (
+            <div className="px-4 sm:px-6 pb-4 sm:pb-6 border-t border-[#D6D4CC] space-y-4">
+              <div className="mt-3">
+                <p className="text-xs font-semibold text-gray-700 mb-2">สิทธิวันลาตามอายุงาน</p>
+                <div className="rounded-xl border border-[#D6D4CC] overflow-x-auto">
+                  <table className="w-full text-left text-xs min-w-[480px]">
+                    <thead>
+                      <tr className="border-b border-[#D6D4CC] bg-gray-50">
+                        <th className="px-3 py-2 font-semibold text-gray-700">อายุงาน</th>
+                        <th className="px-3 py-2 font-semibold text-gray-700">ลากิจ / พักร้อน (วัน/ปี)</th>
+                        <th className="px-3 py-2 font-semibold text-gray-700">หมายเหตุ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {PERSONAL_VACATION_BY_TENURE.map((tier) => (
+                        <tr key={tier.minYears} className="border-b border-gray-100">
+                          <td className="px-3 py-2 text-gray-800 font-medium">{tier.label}</td>
+                          <td className="px-3 py-2 text-amber-800 font-semibold">{tier.personalVacationDays} วัน</td>
+                          <td className="px-3 py-2 text-gray-500">{tier.note || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <ul className="mt-2 text-xs text-gray-600 space-y-1 list-disc pl-5">
+                  <li>
+                    ลาป่วย: <span className="font-semibold">{FIXED_LEAVE_ENTITLEMENT.sickDaysPerYear} วัน/ปี</span>
+                  </li>
+                  <li>
+                    WFH: <span className="font-semibold">{FIXED_LEAVE_ENTITLEMENT.wfhDaysPerMonth} วัน/เดือน</span>
+                  </li>
+                  <li>ลาไม่รับเงิน: {FIXED_LEAVE_ENTITLEMENT.unpaidNote}</li>
+                  <li>
+                    ทุกวันที่ <span className="font-semibold">1 มกราคม</span> ระบบรีเซ็ตโควตาลากิจ/พักร้อนให้เท่าสิทธิ์ตามอายุงาน
+                    (ไม่เกินสิทธิ์) — ของเดิมที่เกินในปีปัจจุบันยังใช้ได้จนกว่าจะถึงรอบรีเซ็ต
+                  </li>
+                  <li>
+                    CEO (<span className="font-semibold">gee@ / pink@</span>): ลากิจ/พักร้อนไม่จำกัดโควตา
+                  </li>
+                </ul>
+                {!hasHireDateColumn && (
+                  <p className="mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    ยังไม่มีคอลัมน์ <code className="bg-amber-100 px-1 rounded">hire_date</code> — เพิ่มแล้วจะโชว์อายุงานรายคนได้
+                    <code className="block mt-1 whitespace-pre-wrap bg-white/80 rounded p-2 text-[10px] text-gray-700">
+                      {`alter table public.admin_users add column if not exists hire_date date;`}
+                    </code>
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-gray-700 mb-2">
+                  ของแต่ละคน — สิทธิ์ตามวันเริ่มงาน · ใช้ไป/คงเหลือเฉพาะลากิจ/พักร้อน · เรียงอายุงานมาก→น้อย · รีเซ็ตโควตาทุก 1 ม.ค.
+                </p>
+                {staffBalancesLoading ? (
+                  <div className="min-h-[72px] rounded-xl border border-[#D6D4CC] flex items-center justify-center text-gray-500 text-xs">
+                    กำลังโหลด...
+                  </div>
+                ) : staffBalancesError ? (
+                  <div className="min-h-[72px] rounded-xl border border-red-200 bg-red-50 flex items-center justify-center text-red-600 text-xs p-3 text-center">
+                    {staffBalancesError}
+                  </div>
+                ) : staffBalances.length === 0 ? (
+                  <div className="min-h-[72px] rounded-xl border border-[#D6D4CC] flex items-center justify-center text-gray-500 text-xs">
+                    ไม่พบข้อมูลผู้ใช้
+                  </div>
+                ) : (
+                  <>
+                    <p className="sm:hidden text-xs text-gray-500 mb-2">เลื่อนซ้าย-ขวาเพื่อดูตาราง</p>
+                    <div className="rounded-xl border border-[#D6D4CC] overflow-x-auto">
+                      <table className="w-full text-left text-xs min-w-[920px]">
+                        <thead>
+                          <tr className="border-b border-[#D6D4CC] bg-gray-50">
+                            <th className="px-2 py-2 font-semibold text-gray-700">ชื่อ</th>
+                            <th className="px-2 py-2 font-semibold text-gray-700">แผนก</th>
+                            <th className="px-2 py-2 font-semibold text-gray-700">อายุงาน</th>
+                            <th className="px-2 py-2 font-semibold text-gray-700">สิทธิ์ตามอายุงาน</th>
+                            <th className="px-2 py-2 font-semibold text-gray-700">ใช้ไป+คงเหลือ (ปีนี้)</th>
+                            <th className="px-2 py-2 font-semibold text-gray-700">ใช้ไป</th>
+                            <th className="px-2 py-2 font-semibold text-gray-700">คงเหลือ</th>
+                            <th className="px-2 py-2 font-semibold text-gray-700">คงเหลือ ป่วย</th>
+                            <th className="px-2 py-2 font-semibold text-gray-700">คงเหลือ ไม่รับเงิน</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {staffBalances.map((row) => {
+                            const yearsExact = yearsOfService(row.hire_date);
+                            const unlimited = isUnlimitedLeaveEmail(row.email);
+                            const entitled = unlimited ? null : entitledPersonalVacationDays(row.hire_date);
+                            const isMe =
+                              user?.email != null &&
+                              row.email.trim().toLowerCase() === user.email.trim().toLowerCase();
+                            return (
+                              <tr
+                                key={row.email}
+                                className={`border-b border-gray-100 ${isMe ? 'bg-amber-50/60' : 'hover:bg-gray-50/80'}`}
+                              >
+                                <td className="px-2 py-2 text-gray-800 font-medium whitespace-nowrap">
+                                  {row.full_name || row.username || row.email}
+                                  {isMe ? <span className="ml-1 text-[10px] text-amber-700">(คุณ)</span> : null}
+                                  {unlimited ? (
+                                    <span className="ml-1 text-[10px] font-semibold text-violet-700">CEO</span>
+                                  ) : null}
+                                </td>
+                                <td className="px-2 py-2 text-gray-500 whitespace-nowrap">{row.department || '—'}</td>
+                                <td className="px-2 py-2 text-gray-700 whitespace-nowrap">
+                                  {formatYearsOfServiceLabel(yearsExact)}
+                                  {row.hire_date ? (
+                                    <span className="block text-[10px] text-gray-400">
+                                      เริ่ม {formatThaiDate(row.hire_date)}
+                                    </span>
+                                  ) : null}
+                                </td>
+                                <td className="px-2 py-2 text-amber-800 whitespace-nowrap">
+                                  {unlimited
+                                    ? 'ไม่จำกัด (CEO)'
+                                    : row.hire_date
+                                      ? formatEntitlementForHireDate(row.hire_date)
+                                      : formatEntitlementFromLeaveDays(row.leave_days_total)}
+                                </td>
+                                <td
+                                  className={`px-2 py-2 font-semibold whitespace-nowrap ${
+                                    !unlimited &&
+                                    entitled != null &&
+                                    row.leave_days_total > entitled
+                                      ? 'text-amber-700'
+                                      : 'text-gray-800'
+                                  }`}
+                                  title={
+                                    !unlimited && entitled != null && row.leave_days_total > entitled
+                                      ? 'เกินสิทธิ์ปีนี้ — จะถูกปรับให้ไม่เกินสิทธิ์ในรอบรีเซ็ต 1 ม.ค.'
+                                      : undefined
+                                  }
+                                >
+                                  {unlimited
+                                    ? `${formatDayValue(row.leave_days_total)} / ไม่จำกัด`
+                                    : `${formatDayValue(row.leave_days_total)}${
+                                        entitled != null ? ` / ${formatDayValue(entitled)}` : ''
+                                      }`}
+                                </td>
+                                <td className="px-2 py-2 text-gray-700 whitespace-nowrap">
+                                  {formatDayValue(row.leave_days_used)}
+                                </td>
+                                <td className="px-2 py-2 text-gray-700 whitespace-nowrap">
+                                  {unlimited ? 'ไม่จำกัด' : formatDayValue(row.leave_days_remaining)}
+                                </td>
+                                <td className="px-2 py-2 text-gray-700 whitespace-nowrap">
+                                  {formatDayValue(row.sick_remaining)}
+                                </td>
+                                <td className="px-2 py-2 text-gray-700 whitespace-nowrap">
+                                  {formatDayValue(row.unpaid_remaining)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
 
         <div className="rounded-xl border border-amber-300 bg-amber-400/5 overflow-hidden">
           <button

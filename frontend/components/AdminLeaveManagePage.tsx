@@ -5,6 +5,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { formatTotalHoursAsDaysHalves, requestedLeaveHoursEquivalent } from '../lib/leaveUnits';
 import { isWfhSwapRequest, stripWfhSwapTag } from '../lib/wfhFridaySwap';
+import { isUnlimitedLeaveEmail } from '../lib/leaveEntitlement';
 
 const ADMIN_LEAVE_MANAGER_EMAILS = ['pink@minddojo.me', 'koy@minddojo.me', 'tonji@minddojo.me'];
 
@@ -97,6 +98,15 @@ const AdminLeaveManagePage: React.FC = () => {
   const [approvedSummaryRefreshKey, setApprovedSummaryRefreshKey] = useState(0);
 
   const isAdmin = user?.email != null && ADMIN_LEAVE_MANAGER_EMAILS.includes(user.email);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !isAdmin) return;
+    void supabase.rpc('ensure_annual_leave_reset').then(({ error }) => {
+      if (error && !/could not find|does not exist|schema cache/i.test(error.message)) {
+        console.warn('[leave] ensure_annual_leave_reset:', error.message);
+      }
+    });
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !isAdmin) {
@@ -366,7 +376,19 @@ const AdminLeaveManagePage: React.FC = () => {
     }
 
     // อนุมัติคำขอลา: ตัดวันลาจากคอลัมน์แบบ "วัน" (รองรับครึ่งวัน = 0.5)
-    if (!isCancelFlow && action === 'approve' && row.leave_type !== 'wfh' && row.leave_type !== 'other') {
+    // CEO (gee/pink): ไม่หักโควตาลากิจ/พักร้อน
+    const skipPersonalDeductForCeo =
+      isUnlimitedLeaveEmail(row.user_email) &&
+      (row.leave_type === 'personal_vacation' ||
+        row.leave_type === 'personal' ||
+        row.leave_type === 'vacation');
+    if (
+      !isCancelFlow &&
+      action === 'approve' &&
+      row.leave_type !== 'wfh' &&
+      row.leave_type !== 'other' &&
+      !skipPersonalDeductForCeo
+    ) {
       const { days, hours } = getLeaveDaysAndHours(row);
       if (days > 0 || hours > 0) {
         const { data: userRow, error: userErr } = await supabase
@@ -415,7 +437,14 @@ const AdminLeaveManagePage: React.FC = () => {
     }
 
     // อนุมัติยกเลิก: คืนวันลาตามจำนวนที่เคยใช้ (รองรับครึ่งวัน = 0.5)
-    if (isCancelFlow && action === 'approve' && row.leave_type !== 'wfh' && row.leave_type !== 'other') {
+    // CEO: ไม่คืนโควตาลากิจ/พักร้อน (เพราะไม่เคยหัก)
+    if (
+      isCancelFlow &&
+      action === 'approve' &&
+      row.leave_type !== 'wfh' &&
+      row.leave_type !== 'other' &&
+      !skipPersonalDeductForCeo
+    ) {
       const { days, hours } = getLeaveDaysAndHours(row);
       if (days > 0 || hours > 0) {
         const { data: userRow, error: userErr } = await supabase
