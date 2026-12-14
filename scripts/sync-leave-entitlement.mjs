@@ -50,8 +50,6 @@ const PEOPLE = [
   { email: 'sarawut@minddojo.me', hireDate: '2025-03-25' },
   { email: 'poom@minddojo.me', hireDate: '2025-08-01' },
   { email: 'prim@minddojo.me', aliases: ['prim@minddojho.me'], hireDate: '2026-03-02' },
-  { email: 'ink@minddojo.me', hireDate: '2026-12-01' },
-  { email: 'arm@minddojo.me', hireDate: '2026-12-03' },
 ];
 
 function yearsOfService(hireDateIso, asOf = new Date()) {

@@ -362,6 +362,7 @@ const AdminLeavePage: React.FC = () => {
     username: string | null;
     full_name: string | null;
     department: string | null;
+    position: string | null;
     hire_date: string | null;
     leave_days_remaining: number;
     leave_days_used: number;
@@ -815,13 +816,24 @@ const AdminLeavePage: React.FC = () => {
       const baseSelect =
         'email, username, full_name, department, leave_days_remaining, sick_remaining, unpaid_remaining';
       let withHire = true;
+      let withPosition = true;
+      let selectCols = `${baseSelect}, hire_date, position`;
       let { data, error } = await supabase
         .from('admin_users')
-        .select(`${baseSelect}, hire_date`)
+        .select(selectCols)
         .order('full_name', { ascending: true });
+      if (error && /position/i.test(error.message)) {
+        withPosition = false;
+        selectCols = `${baseSelect}, hire_date`;
+        ({ data, error } = await supabase
+          .from('admin_users')
+          .select(selectCols)
+          .order('full_name', { ascending: true }));
+      }
       if (error && /hire_date/i.test(error.message)) {
         withHire = false;
-        ({ data, error } = await supabase.from('admin_users').select(baseSelect).order('full_name', { ascending: true }));
+        selectCols = withPosition ? `${baseSelect}, position` : baseSelect;
+        ({ data, error } = await supabase.from('admin_users').select(selectCols).order('full_name', { ascending: true }));
       }
       if (error) {
         setStaffBalancesLoading(false);
@@ -888,18 +900,29 @@ const AdminLeavePage: React.FC = () => {
         return Number.isFinite(n) ? n : 10;
       };
 
+      const normalizeStaffEmail = (rawEmail: string, username: string | null): string => {
+        const e = rawEmail.trim().toLowerCase();
+        const u = (username || '').trim().toLowerCase();
+        // แถวเก่าที่เก็บแค่ชื่อสั้น → แสดง/รวมเป็นเมลเต็ม (ไม่สร้างแถวใหม่)
+        if (e === 'arm' || (u === 'arm' && !e.includes('@'))) return 'arm@minddojo.me';
+        if (e === 'ink' || (u === 'ink' && !e.includes('@'))) return 'ink@minddojo.me';
+        return rawEmail.trim();
+      };
+
       const rows = ((data ?? []) as Array<Record<string, unknown>>)
         .map((d) => {
-          const email = String(d.email ?? '');
+          const username = (d.username as string | null) ?? null;
+          const email = normalizeStaffEmail(String(d.email ?? ''), username);
           const emailKey = email.trim().toLowerCase();
           // คงเหลือเฉพาะโควตาลากิจ/พักร้อน (leave_days_remaining) — ไม่รวมป่วย/WFH/ไม่รับเงิน
           const remaining = parseRemaining(d.leave_days_remaining);
           const usedDays = roundDays((usedHoursByEmail.get(emailKey) ?? 0) / 8);
           return {
             email,
-            username: (d.username as string | null) ?? null,
+            username,
             full_name: (d.full_name as string | null) ?? null,
             department: (d.department as string | null) ?? null,
+            position: withPosition ? ((d.position as string | null) ?? null) : null,
             hire_date: withHire ? ((d.hire_date as string | null) ?? null) : null,
             leave_days_remaining: remaining,
             leave_days_used: usedDays,
@@ -908,24 +931,32 @@ const AdminLeavePage: React.FC = () => {
             unpaid_remaining: Number(d.unpaid_remaining ?? 0),
           };
         })
-        .filter((r) => r.email);
+        .filter((r) => r.email.includes('@'));
+      // อีเมลซ้ำเหลือแถวเดียว (เก็บแถวแรกที่มี hire_date ก่อน)
+      const byEmail = new Map<string, (typeof rows)[number]>();
+      for (const r of rows) {
+        const key = r.email.trim().toLowerCase();
+        const prev = byEmail.get(key);
+        if (!prev || (!prev.hire_date && r.hire_date)) byEmail.set(key, r);
+      }
+      const uniqueRows = [...byEmail.values()];
       // เรียงตามอายุงานมาก → น้อย (ไม่มีวันเริ่มงานไปท้าย)
-      rows.sort((a, b) => {
+      uniqueRows.sort((a, b) => {
         const ya = yearsOfService(a.hire_date);
         const yb = yearsOfService(b.hire_date);
         if (ya == null && yb == null) {
-          return (a.full_name || a.email).localeCompare(b.full_name || b.email, 'th');
+          return a.email.localeCompare(b.email, 'th');
         }
         if (ya == null) return 1;
         if (yb == null) return -1;
         if (yb !== ya) return yb - ya;
-        return (a.full_name || a.email).localeCompare(b.full_name || b.email, 'th');
+        return a.email.localeCompare(b.email, 'th');
       });
-      setStaffBalances(rows);
+      setStaffBalances(uniqueRows);
 
       if (user?.email) {
         const meKey = user.email.trim().toLowerCase();
-        const me = rows.find((r) => r.email.trim().toLowerCase() === meKey);
+        const me = uniqueRows.find((r) => r.email.trim().toLowerCase() === meKey);
         setMyLeaveDaysUsed(me?.leave_days_used ?? 0);
       }
       setStaffBalancesLoading(false);
@@ -1694,11 +1725,12 @@ const AdminLeavePage: React.FC = () => {
                   <>
                     <p className="sm:hidden text-xs text-gray-500 mb-2">เลื่อนซ้าย-ขวาเพื่อดูตาราง</p>
                     <div className="rounded-xl border border-[#D6D4CC] overflow-x-auto">
-                      <table className="w-full text-left text-xs min-w-[920px]">
+                      <table className="w-full text-left text-xs min-w-[1000px]">
                         <thead>
                           <tr className="border-b border-[#D6D4CC] bg-gray-50">
-                            <th className="px-2 py-2 font-semibold text-gray-700">ชื่อ</th>
+                            <th className="px-2 py-2 font-semibold text-gray-700">ชื่อ / อีเมล</th>
                             <th className="px-2 py-2 font-semibold text-gray-700">แผนก</th>
+                            <th className="px-2 py-2 font-semibold text-gray-700">ตำแหน่ง</th>
                             <th className="px-2 py-2 font-semibold text-gray-700">อายุงาน</th>
                             <th className="px-2 py-2 font-semibold text-gray-700">สิทธิ์ตามอายุงาน</th>
                             <th className="px-2 py-2 font-semibold text-gray-700">ใช้ไป+คงเหลือ (ปีนี้)</th>
@@ -1722,13 +1754,17 @@ const AdminLeavePage: React.FC = () => {
                                 className={`border-b border-gray-100 ${isMe ? 'bg-amber-50/60' : 'hover:bg-gray-50/80'}`}
                               >
                                 <td className="px-2 py-2 text-gray-800 font-medium whitespace-nowrap">
-                                  {row.full_name || row.username || row.email}
+                                  <span className="block">{row.full_name || row.email}</span>
+                                  {row.full_name ? (
+                                    <span className="block text-[10px] text-gray-500 font-normal">{row.email}</span>
+                                  ) : null}
                                   {isMe ? <span className="ml-1 text-[10px] text-amber-700">(คุณ)</span> : null}
                                   {unlimited ? (
                                     <span className="ml-1 text-[10px] font-semibold text-violet-700">CEO</span>
                                   ) : null}
                                 </td>
                                 <td className="px-2 py-2 text-gray-500 whitespace-nowrap">{row.department || '—'}</td>
+                                <td className="px-2 py-2 text-gray-500 whitespace-nowrap">{row.position || '—'}</td>
                                 <td className="px-2 py-2 text-gray-700 whitespace-nowrap">
                                   {formatYearsOfServiceLabel(yearsExact)}
                                   {row.hire_date ? (

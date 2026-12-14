@@ -28,6 +28,8 @@ export const EMPLOYEES: Array<{ name: string; phone: string; dept: EmployeeDeptI
   { name: 'คุณนาย ชนิสรา เมฆประดับ', phone: '0971877766', dept: 'sales' },
   { name: 'รชภัค ไตรนนทิกร', phone: '0956496963', dept: 'sales' },
   { name: 'นางสาวชิษณุชา เศรษฐธัญกิจ', phone: '0955914958', dept: 'production' },
+  { name: 'นาย อรรถพันธ์ ภู่โต', phone: '', dept: 'production' },
+  { name: 'ภัสฌิมา ทองอำพัน', phone: '080-051-1812', dept: 'production' },
   { name: 'นางสาวธรินทร์ญา กรแวววงศ์เจริญ', phone: '0914088708', dept: 'admin' },
   { name: 'นางมาสเมษา สนิทวงศ์ ณ อยุธยา', phone: '0894479878', dept: 'ceo' },
   { name: 'นางสาว พริมพิชา ธัญญเจริญ', phone: '0802357570', dept: 'it' },
