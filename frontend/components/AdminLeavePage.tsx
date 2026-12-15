@@ -32,7 +32,7 @@ import {
   entitledPersonalVacationDays,
   formatEntitlementForHireDate,
   formatEntitlementFromLeaveDays,
-  formatYearsOfServiceLabel,
+  formatYearsOfServiceFromHire,
   getAckedLeaveEntitlementMinYears,
   isUnlimitedLeaveEmail,
   leaveEntitlementMilestoneDelta,
@@ -1745,7 +1745,6 @@ const AdminLeavePage: React.FC = () => {
                         </thead>
                         <tbody>
                           {staffBalances.map((row) => {
-                            const yearsExact = yearsOfService(row.hire_date);
                             const unlimited = isUnlimitedLeaveEmail(row.email);
                             const entitled = unlimited ? null : entitledPersonalVacationDays(row.hire_date);
                             const isMe =
@@ -1769,7 +1768,7 @@ const AdminLeavePage: React.FC = () => {
                                 <td className="px-2 py-2 text-gray-500 whitespace-nowrap">{row.department || '—'}</td>
                                 <td className="px-2 py-2 text-gray-500 whitespace-nowrap">{row.position || '—'}</td>
                                 <td className="px-2 py-2 text-gray-700 whitespace-nowrap">
-                                  {formatYearsOfServiceLabel(yearsExact)}
+                                  {formatYearsOfServiceFromHire(row.hire_date)}
                                   {row.hire_date ? (
                                     <span className="block text-[10px] text-gray-400">
                                       เริ่ม {formatThaiDate(row.hire_date)}

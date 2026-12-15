@@ -62,72 +62,84 @@ export function isUnlimitedLeaveEmail(email: string | null | undefined): boolean
   return (UNLIMITED_LEAVE_EMAILS as readonly string[]).includes(email.trim().toLowerCase());
 }
 
-function parseHireDateUtc(hireDateIso: string): Date | null {
-  const hire = new Date(`${String(hireDateIso).slice(0, 10)}T12:00:00Z`);
-  if (Number.isNaN(hire.getTime())) return null;
-  return hire;
-}
-
-function toUtcDateKey(d: Date): string {
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
+/** วันที่ตามปฏิทิน Asia/Bangkok เป็น YYYY-MM-DD */
+export function toBangkokDateKey(d: Date): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === 'year')?.value;
+  const m = parts.find((p) => p.type === 'month')?.value;
+  const day = parts.find((p) => p.type === 'day')?.value;
+  if (!y || !m || !day) return d.toISOString().slice(0, 10);
   return `${y}-${m}-${day}`;
 }
 
-/** วันครบรอบปีปฏิทินจากวันเริ่มงาน (+N ปี) — นับเป็นวันจริง */
+/** บวกปีบนวันที่ ISO (YYYY-MM-DD) แบบปฏิทิน — ไม่ใช้ 365.25 */
+export function addCalendarYearsToIsoDate(isoDate: string, years: number): string {
+  const [y0, m0, d0] = String(isoDate).slice(0, 10).split('-').map((x) => Number(x));
+  if (!y0 || !m0 || !d0) return String(isoDate).slice(0, 10);
+  const y = y0 + years;
+  const daysInMonth = new Date(Date.UTC(y, m0, 0)).getUTCDate();
+  const d = Math.min(d0, daysInMonth);
+  return `${y}-${String(m0).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/** วันครบรอบปีปฏิทินจากวันเริ่มงาน (+N ปี) — คืน Date ที่ noon UTC ของวันนั้น */
 export function tenureAnniversaryDate(hireDateIso: string, years: number): Date | null {
-  const hire = parseHireDateUtc(hireDateIso);
-  if (!hire || years < 0) return null;
-  const day = hire.getUTCDate();
-  const anniversary = new Date(hire);
-  anniversary.setUTCFullYear(hire.getUTCFullYear() + years);
-  // 29 ก.พ. ในปีที่ไม่ใช่ปีอธิกสุรทิน → ท้ายเดือนก.พ.
-  if (anniversary.getUTCDate() !== day) {
-    anniversary.setUTCDate(0);
-  }
+  const key = String(hireDateIso).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || years < 0) return null;
+  const annKey = addCalendarYearsToIsoDate(key, years);
+  const anniversary = new Date(`${annKey}T12:00:00Z`);
+  if (Number.isNaN(anniversary.getTime())) return null;
   return anniversary;
 }
 
 /**
  * ปีเต็มที่ครบจริงแล้ว — ขยับก็ต่อเมื่อถึงวันครบรอบ (hire_date + N ปี) เท่านั้น
- * ตัวอย่าง: เริ่ม 3 ธ.ค. 2026 → ครบ 1 ปี ในวันที่ 3 ธ.ค. 2027 (ไม่ก่อนหน้านั้น)
+ * ตัวอย่าง: เริ่ม 02/01/2567 (2024-01-02) → ครบ 3 ปี วันที่ 2027-01-02 เท่านั้น
  */
 export function completedYearsOfService(
   hireDateIso: string | null | undefined,
   asOf = new Date(),
 ): number | null {
   if (!hireDateIso) return null;
-  const hire = parseHireDateUtc(hireDateIso);
-  if (!hire) return null;
-  const asOfKey = toUtcDateKey(asOf);
-  const hireKey = toUtcDateKey(hire);
+  const hireKey = String(hireDateIso).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(hireKey)) return null;
+  const asOfKey = toBangkokDateKey(asOf);
   if (asOfKey < hireKey) return 0;
 
   let years = 0;
   while (years < 80) {
-    const ann = tenureAnniversaryDate(hireDateIso, years + 1);
-    if (!ann) break;
-    if (asOfKey < toUtcDateKey(ann)) break;
+    const annKey = addCalendarYearsToIsoDate(hireKey, years + 1);
+    if (asOfKey < annKey) break;
     years += 1;
   }
   return years;
 }
 
-/** อายุงานเป็นปี (ทศนิยม 1 ตำแหน่ง) สำหรับแสดงผล — สิทธิ์วันลายึด completedYearsOfService */
+/**
+ * อายุงานเป็นปี (ทศนิยม 1 ตำแหน่ง) สำหรับแสดงผล
+ * ใช้ floor ไม่ใช่ round — กันปัดขึ้นเป็น 3.0 ก่อนวันครบรอบ 3 ปี
+ * สิทธิ์วันลายึด completedYearsOfService เท่านั้น
+ */
 export function yearsOfService(hireDateIso: string | null | undefined, asOf = new Date()): number | null {
   const completed = completedYearsOfService(hireDateIso, asOf);
   if (completed == null || !hireDateIso) return null;
-  const prev = tenureAnniversaryDate(hireDateIso, completed) ?? parseHireDateUtc(hireDateIso);
-  const next = tenureAnniversaryDate(hireDateIso, completed + 1);
-  if (!prev || !next) return completed;
-  const asOfMs = new Date(`${toUtcDateKey(asOf)}T12:00:00Z`).getTime();
-  const prevMs = prev.getTime();
-  const nextMs = next.getTime();
+  const hireKey = String(hireDateIso).slice(0, 10);
+  const prevKey = completed <= 0 ? hireKey : addCalendarYearsToIsoDate(hireKey, completed);
+  const nextKey = addCalendarYearsToIsoDate(hireKey, completed + 1);
+  const asOfKey = toBangkokDateKey(asOf);
+  const asOfMs = new Date(`${asOfKey}T12:00:00Z`).getTime();
+  const prevMs = new Date(`${prevKey}T12:00:00Z`).getTime();
+  const nextMs = new Date(`${nextKey}T12:00:00Z`).getTime();
   if (asOfMs <= prevMs) return completed;
   if (nextMs <= prevMs) return completed;
-  const frac = (asOfMs - prevMs) / (nextMs - prevMs);
-  return Math.round((completed + Math.min(1, Math.max(0, frac))) * 10) / 10;
+  const frac = Math.min(1, Math.max(0, (asOfMs - prevMs) / (nextMs - prevMs)));
+  // อย่างมาก completed.9 — ไม่ปัดขึ้นเป็นปีถัดไปก่อนวันครบ
+  return Math.floor((completed + frac) * 10) / 10;
 }
 
 /** หาสิทธิลากิจ/พักร้อนตามอายุงานเต็มปีที่ครบแล้ว */
@@ -201,9 +213,35 @@ export function formatYearsOfServiceLabel(yearsExact: number | null): string {
     return months <= 0 ? 'เพิ่งเริ่มงาน' : `ประมาณ ${months} เดือน`;
   }
   const whole = Math.floor(yearsExact);
-  const months = Math.round((yearsExact - whole) * 12);
+  // ใช้ floor ของเศษเดือน — ไม่ปัดขึ้นจนดูเหมือนครบปีถัดไป
+  const months = Math.floor((yearsExact - whole) * 12);
   if (months <= 0) return `${whole} ปี`;
   return `${whole} ปี ${months} เดือน`;
+}
+
+/** ป้ายอายุงานจากวันเริ่มงาน — อิงวันครบรอบจริง */
+export function formatYearsOfServiceFromHire(
+  hireDateIso: string | null | undefined,
+  asOf = new Date(),
+): string {
+  const completed = completedYearsOfService(hireDateIso, asOf);
+  if (completed == null || !hireDateIso) return 'ยังไม่มีวันเริ่มงานในระบบ';
+  const hireKey = String(hireDateIso).slice(0, 10);
+  const prevKey = completed <= 0 ? hireKey : addCalendarYearsToIsoDate(hireKey, completed);
+  const asOfKey = toBangkokDateKey(asOf);
+  const prev = new Date(`${prevKey}T12:00:00Z`);
+  const asOfNoon = new Date(`${asOfKey}T12:00:00Z`);
+  const monthDiff =
+    (asOfNoon.getUTCFullYear() - prev.getUTCFullYear()) * 12 +
+    (asOfNoon.getUTCMonth() - prev.getUTCMonth());
+  const months = Math.max(0, Math.min(11, monthDiff));
+
+  if (completed <= 0) {
+    if (months <= 0) return 'เพิ่งเริ่มงาน';
+    return `ประมาณ ${months} เดือน`;
+  }
+  if (months <= 0) return `${completed} ปี`;
+  return `${completed} ปี ${months} เดือน`;
 }
 
 /** ข้อมูล milestone เมื่อครบเกณฑ์สิทธิ์วันลาขั้นถัดไป */
