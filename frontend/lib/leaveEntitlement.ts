@@ -62,23 +62,75 @@ export function isUnlimitedLeaveEmail(email: string | null | undefined): boolean
   return (UNLIMITED_LEAVE_EMAILS as readonly string[]).includes(email.trim().toLowerCase());
 }
 
-/** คำนวณอายุงานเป็นปี (ทศนิยม 1 ตำแหน่ง) จากวันเริ่มงาน */
-export function yearsOfService(hireDateIso: string | null | undefined, asOf = new Date()): number | null {
-  if (!hireDateIso) return null;
+function parseHireDateUtc(hireDateIso: string): Date | null {
   const hire = new Date(`${String(hireDateIso).slice(0, 10)}T12:00:00Z`);
   if (Number.isNaN(hire.getTime())) return null;
-  const ms = asOf.getTime() - hire.getTime();
-  if (ms < 0) return 0;
-  return Math.round((ms / (365.25 * 24 * 60 * 60 * 1000)) * 10) / 10;
+  return hire;
 }
 
-export function completedYearsOfService(hireDateIso: string | null | undefined, asOf = new Date()): number | null {
-  const y = yearsOfService(hireDateIso, asOf);
-  if (y == null) return null;
-  return Math.floor(y);
+function toUtcDateKey(d: Date): string {
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
-/** หาสิทธิลากิจ/พักร้อนตามอายุงานเต็มปี */
+/** วันครบรอบปีปฏิทินจากวันเริ่มงาน (+N ปี) — นับเป็นวันจริง */
+export function tenureAnniversaryDate(hireDateIso: string, years: number): Date | null {
+  const hire = parseHireDateUtc(hireDateIso);
+  if (!hire || years < 0) return null;
+  const day = hire.getUTCDate();
+  const anniversary = new Date(hire);
+  anniversary.setUTCFullYear(hire.getUTCFullYear() + years);
+  // 29 ก.พ. ในปีที่ไม่ใช่ปีอธิกสุรทิน → ท้ายเดือนก.พ.
+  if (anniversary.getUTCDate() !== day) {
+    anniversary.setUTCDate(0);
+  }
+  return anniversary;
+}
+
+/**
+ * ปีเต็มที่ครบจริงแล้ว — ขยับก็ต่อเมื่อถึงวันครบรอบ (hire_date + N ปี) เท่านั้น
+ * ตัวอย่าง: เริ่ม 3 ธ.ค. 2026 → ครบ 1 ปี ในวันที่ 3 ธ.ค. 2027 (ไม่ก่อนหน้านั้น)
+ */
+export function completedYearsOfService(
+  hireDateIso: string | null | undefined,
+  asOf = new Date(),
+): number | null {
+  if (!hireDateIso) return null;
+  const hire = parseHireDateUtc(hireDateIso);
+  if (!hire) return null;
+  const asOfKey = toUtcDateKey(asOf);
+  const hireKey = toUtcDateKey(hire);
+  if (asOfKey < hireKey) return 0;
+
+  let years = 0;
+  while (years < 80) {
+    const ann = tenureAnniversaryDate(hireDateIso, years + 1);
+    if (!ann) break;
+    if (asOfKey < toUtcDateKey(ann)) break;
+    years += 1;
+  }
+  return years;
+}
+
+/** อายุงานเป็นปี (ทศนิยม 1 ตำแหน่ง) สำหรับแสดงผล — สิทธิ์วันลายึด completedYearsOfService */
+export function yearsOfService(hireDateIso: string | null | undefined, asOf = new Date()): number | null {
+  const completed = completedYearsOfService(hireDateIso, asOf);
+  if (completed == null || !hireDateIso) return null;
+  const prev = tenureAnniversaryDate(hireDateIso, completed) ?? parseHireDateUtc(hireDateIso);
+  const next = tenureAnniversaryDate(hireDateIso, completed + 1);
+  if (!prev || !next) return completed;
+  const asOfMs = new Date(`${toUtcDateKey(asOf)}T12:00:00Z`).getTime();
+  const prevMs = prev.getTime();
+  const nextMs = next.getTime();
+  if (asOfMs <= prevMs) return completed;
+  if (nextMs <= prevMs) return completed;
+  const frac = (asOfMs - prevMs) / (nextMs - prevMs);
+  return Math.round((completed + Math.min(1, Math.max(0, frac))) * 10) / 10;
+}
+
+/** หาสิทธิลากิจ/พักร้อนตามอายุงานเต็มปีที่ครบแล้ว */
 export function entitlementForTenureYears(completedYears: number): LeaveEntitlementTier {
   let matched = PERSONAL_VACATION_BY_TENURE[0];
   for (const tier of PERSONAL_VACATION_BY_TENURE) {
@@ -87,26 +139,26 @@ export function entitlementForTenureYears(completedYears: number): LeaveEntitlem
   return matched;
 }
 
-/** จำนวนวันสิทธิ์ลากิจ/พักร้อนจากปีอายุงาน (ทศนิยมปีได้) */
+/** จำนวนวันสิทธิ์ลากิจ/พักร้อนจากปีอายุงานเต็มที่ครบแล้ว */
 export function entitledPersonalVacationDaysFromYears(yearsExact: number): number {
   return entitlementForTenureYears(Math.floor(Math.max(0, yearsExact))).personalVacationDays;
 }
 
-/** จำนวนวันสิทธิ์จากวันเริ่มงาน — ไม่มี hire_date คืน null */
+/** จำนวนวันสิทธิ์จากวันเริ่มงาน — ขยับเฉพาะเมื่อครบวันครบรอบแล้ว */
 export function entitledPersonalVacationDays(
   hireDateIso: string | null | undefined,
   asOf = new Date(),
 ): number | null {
-  const y = yearsOfService(hireDateIso, asOf);
-  if (y == null) return null;
-  return entitledPersonalVacationDaysFromYears(y);
+  const completed = completedYearsOfService(hireDateIso, asOf);
+  if (completed == null) return null;
+  return entitlementForTenureYears(completed).personalVacationDays;
 }
 
 export function formatEntitlementForHireDate(hireDateIso: string | null | undefined, asOf = new Date()): string {
   const days = entitledPersonalVacationDays(hireDateIso, asOf);
-  const yearsExact = yearsOfService(hireDateIso, asOf);
-  if (days == null || yearsExact == null) return 'ยังไม่มีวันเริ่มงาน — ยังไม่กำหนดสิทธิ์ตามอายุงาน';
-  const tier = entitlementForTenureYears(Math.floor(yearsExact));
+  const completed = completedYearsOfService(hireDateIso, asOf);
+  if (days == null || completed == null) return 'ยังไม่มีวันเริ่มงาน — ยังไม่กำหนดสิทธิ์ตามอายุงาน';
+  const tier = entitlementForTenureYears(completed);
   return `${days} วัน/ปี · ${tier.label}`;
 }
 
@@ -206,21 +258,17 @@ export function ackLeaveEntitlementMinYears(email: string | null | undefined, mi
 }
 
 function milestoneAnniversaryUtc(hireDateIso: string, minYears: number): Date | null {
-  const hire = new Date(`${String(hireDateIso).slice(0, 10)}T12:00:00Z`);
-  if (Number.isNaN(hire.getTime())) return null;
-  const anniversary = new Date(hire);
-  anniversary.setUTCFullYear(hire.getUTCFullYear() + minYears);
-  return anniversary;
+  return tenureAnniversaryDate(hireDateIso, minYears);
 }
 
-/** สิทธิ์ขั้นปัจจุบันถ้าครบเกณฑ์เพิ่มวันแล้ว (ไม่รวมขั้นเริ่มต้น 0 ปี) */
+/** สิทธิ์ขั้นปัจจุบันถ้าครบวันครบรอบเกณฑ์แล้ว (ไม่รวมขั้นเริ่มต้น 0 ปี) */
 export function getCurrentLeaveEntitlementMilestone(
   hireDateIso: string | null | undefined,
   asOf = new Date(),
 ): LeaveEntitlementMilestone | null {
-  const y = yearsOfService(hireDateIso, asOf);
-  if (y == null) return null;
-  const tier = entitlementForTenureYears(Math.floor(y));
+  const completed = completedYearsOfService(hireDateIso, asOf);
+  if (completed == null) return null;
+  const tier = entitlementForTenureYears(completed);
   if (tier.minYears <= 0) return null;
   const prev = [...PERSONAL_VACATION_BY_TENURE]
     .filter((t) => t.minYears < tier.minYears)

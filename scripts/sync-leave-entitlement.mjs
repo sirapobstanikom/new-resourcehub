@@ -52,19 +52,31 @@ const PEOPLE = [
   { email: 'prim@minddojo.me', aliases: ['prim@minddojho.me'], hireDate: '2026-03-02' },
 ];
 
-function yearsOfService(hireDateIso, asOf = new Date()) {
+/** ปีเต็มที่ครบจริง — ขยับสิทธิ์เฉพาะวันครบรอบปฏิทิน (hire + N ปี) */
+function completedYearsOfService(hireDateIso, asOf = new Date()) {
   const hire = new Date(`${hireDateIso}T12:00:00Z`);
-  const ms = asOf.getTime() - hire.getTime();
-  if (ms < 0) return 0;
-  return ms / (365.25 * 24 * 60 * 60 * 1000);
+  const asOfKey = asOf.toISOString().slice(0, 10);
+  const hireKey = hireDateIso.slice(0, 10);
+  if (asOfKey < hireKey) return 0;
+  let years = 0;
+  while (years < 80) {
+    const ann = new Date(hire);
+    const day = hire.getUTCDate();
+    ann.setUTCFullYear(hire.getUTCFullYear() + years + 1);
+    if (ann.getUTCDate() !== day) ann.setUTCDate(0);
+    const annKey = ann.toISOString().slice(0, 10);
+    if (asOfKey < annKey) break;
+    years += 1;
+  }
+  return years;
 }
 
-function entitledDays(years) {
-  if (years < 1) return 6;
-  if (years < 3) return 9;
-  if (years < 6) return 10;
-  if (years < 10) return 11;
-  if (years < 15) return 12;
+function entitledDaysFromCompletedYears(completedYears) {
+  if (completedYears < 1) return 6;
+  if (completedYears < 3) return 9;
+  if (completedYears < 6) return 10;
+  if (completedYears < 10) return 11;
+  if (completedYears < 15) return 12;
   return 13;
 }
 
@@ -153,8 +165,8 @@ async function main() {
       console.log(`${person.email} | NOT FOUND in admin_users`);
       continue;
     }
-    const years = yearsOfService(person.hireDate);
-    const entitled = entitledDays(years);
+    const years = completedYearsOfService(person.hireDate);
+    const entitled = entitledDaysFromCompletedYears(years);
     const usedDays = Math.round(((usedByEmail.get(String(row.email).toLowerCase()) || 0) / 8) * 10) / 10;
     const newRemaining = Math.max(0, Math.round((entitled - usedDays) * 10) / 10);
     const oldRemaining = Number(row.leave_days_remaining ?? 0);
