@@ -8,6 +8,11 @@ export default defineConfig({
   server: {
     port: 3000,
     host: '0.0.0.0',
+    headers: {
+      // ให้ทดสอบฝัง iframe จาก minddojo.co.th / localhost ได้ตอน dev
+      'Content-Security-Policy':
+        "frame-ancestors 'self' https://minddojo.co.th https://www.minddojo.co.th https://*.minddojo.co.th http://localhost:* http://127.0.0.1:*",
+    },
   },
   plugins: [react()],
   resolve: {

@@ -8,11 +8,32 @@
   "headers": [
     {
       "source": "/index.html",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self' https://minddojo.co.th https://www.minddojo.co.th https://*.minddojo.co.th"
+        }
+      ]
     },
     {
       "source": "/",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self' https://minddojo.co.th https://www.minddojo.co.th https://*.minddojo.co.th"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self' https://minddojo.co.th https://www.minddojo.co.th https://*.minddojo.co.th"
+        }
+      ]
     }
   ]
 }

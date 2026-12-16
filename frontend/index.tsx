@@ -4,6 +4,9 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import App from './App';
+import { applyEmbedModeClass } from './lib/embed';
+
+applyEmbedModeClass();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
