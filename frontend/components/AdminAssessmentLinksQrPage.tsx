@@ -29,6 +29,12 @@ const BUILTIN_LINKS: LinkItem[] = [
   { id: 'eva-innoclub-2', title: 'แบบประเมิน InnoClub ครั้งที่ 2', href: '/evaluation/innoclub-2', category: 'eva' },
   { id: 'eva-innovation', title: 'แบบประเมิน Innovation', href: '/evaluation/innovation', category: 'eva' },
   { id: 'eva-editor', title: 'Eva editor', href: '/evaluation/eva-editor', category: 'eva' },
+  {
+    id: 'eva-ptt-gsp-inno-tour-2',
+    title: 'PTT GSP : Inno Tour #2',
+    href: '/evaluation/form/eva-PTT-GSP-Inno-Tour-2',
+    category: 'eva',
+  },
   { id: 'eva-one-page', title: 'Eva สรุป 1 หน้า', href: '/evaluation/eva-one-page', category: 'eva' },
   { id: 'eva-dashboard', title: 'Eva Dashboard', href: '/evaluation/dashboard', category: 'eva' },
   { id: 'eva-hogwarts', title: 'Hogwarts InnoClub', href: '/evaluation/innoclub-hogwarts', category: 'eva' },

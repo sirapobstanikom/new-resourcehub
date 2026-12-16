@@ -968,3 +968,151 @@ export function ensureThaiBeverageCanLimitedEvaTemplate(
   const created = createThaiBeverageCanLimitedEvaTemplate(new Set(upgraded.map((t) => t.id)));
   return { templates: [created, ...upgraded], added: created };
 }
+
+export const PTT_GSP_INNO_TOUR_2_EVA_NAME = 'PTT GSP : Inno Tour #2';
+export const PTT_GSP_INNO_TOUR_2_EVA_ID = evaBaseIdFromName(PTT_GSP_INNO_TOUR_2_EVA_NAME);
+
+const PTT_GSP_SATISFACTION_ITEMS = [
+  '3.1 เนื้อหาและประสบการณ์จากการดูงานสอดคล้องกับความต้องการเรียนรู้ของท่าน',
+  '3.2 การบรรยายและการสาธิตมีความชัดเจน ช่วยให้เข้าใจแนวคิดและการประยุกต์ใช้เทคโนโลยี',
+  '3.3 การเปิดโอกาสให้ซักถามและแลกเปลี่ยนความคิดเห็น',
+  '3.4 ความเหมาะสมของระยะเวลาและการจัดกิจกรรมศึกษาดูงาน',
+  '3.5 ความพึงพอใจโดยรวมต่อการศึกษาดูงาน ณ สถานที่นี้',
+];
+
+/** แบบประเมิน PTT GSP : Inno Tour #2 (ARV + Microsoft Thailand) */
+export function createPttGspInnoTour2EvaTemplate(
+  existingIds: ReadonlySet<string> = new Set()
+): EvaEvaluationTemplate {
+  const id = existingIds.has(PTT_GSP_INNO_TOUR_2_EVA_ID)
+    ? evaUniqueIdFromName(PTT_GSP_INNO_TOUR_2_EVA_NAME, existingIds)
+    : PTT_GSP_INNO_TOUR_2_EVA_ID;
+
+  return {
+    id,
+    name: PTT_GSP_INNO_TOUR_2_EVA_NAME,
+    heading: 'PTT GSP : Inno Tour #2',
+    description:
+      'แบบประเมินหลังการศึกษาดูงาน Inno Tour #2 — สถานที่ ARV และ Microsoft Thailand',
+    language: 'th',
+    prompts: [
+      {
+        id: 'ptt-gsp-name',
+        title: 'ชื่อ-นามสกุล',
+        type: 'text',
+        promptNumberStyle: 'none',
+      },
+      {
+        id: 'ptt-gsp-dept',
+        title: 'สายงาน/หน่วยงาน',
+        type: 'text',
+        promptNumberStyle: 'none',
+      },
+      tbaDesc('ptt-gsp-scale', [
+        { text: 'เกณฑ์ความพึงพอใจ (ข้อ 3 ของแต่ละสถานที่)', style: 'bold' },
+        { text: '5 = มากที่สุด · 4 = มาก · 3 = ปานกลาง · 2 = น้อย · 1 = น้อยที่สุด', style: 'normal' },
+      ]),
+
+      // —— สถานที่ 1 : ARV ——
+      tbaDesc('ptt-gsp-arv-heading', [
+        { text: 'สถานที่ 1 : ARV', style: 'bold' },
+      ]),
+      {
+        id: 'ptt-gsp-arv-q1',
+        title:
+          'จากการศึกษาดูงาน ท่านเห็นโอกาสในการนำ AI หรือหุ่นยนต์มาประยุกต์ใช้กับงานของ PTT GSP ในด้านใดบ้าง? โปรดยกตัวอย่างงานหรือปัญหาที่ต้องการพัฒนา พร้อมอธิบายประโยชน์ที่คาดว่าจะได้รับ',
+        type: 'text',
+        promptNumberStyle: 'fixed',
+        fixedNumberPrefix: '1.',
+      },
+      {
+        id: 'ptt-gsp-arv-q2',
+        title:
+          'หากต้องริเริ่มโครงการ AI หรือหุ่นยนต์ในหน่วยงานของท่าน ท่านจะนำบทเรียนใดจาก ARV มาใช้ และจะเตรียมความพร้อมอย่างไรเพื่อให้โครงการเกิดผลจริง?',
+        type: 'text',
+        promptNumberStyle: 'fixed',
+        fixedNumberPrefix: '2.',
+      },
+      tbaRating(
+        'ptt-gsp-arv-sat',
+        '3. ประเมินความพึงพอใจในการดูงาน (5 = มากที่สุด / 4 = มาก / 3 = ปานกลาง / 2 = น้อย / 1 = น้อยที่สุด)',
+        PTT_GSP_SATISFACTION_ITEMS
+      ),
+
+      // —— สถานที่ 2 : Microsoft Thailand ——
+      tbaDesc('ptt-gsp-ms-heading', [
+        { text: 'สถานที่ 2 : Microsoft Thailand', style: 'bold' },
+      ]),
+      {
+        id: 'ptt-gsp-ms-q1',
+        title:
+          'จากการศึกษาดูงาน แนวคิดหรือเทคโนโลยีใดของ Microsoft ที่ท่านเห็นว่าสามารถช่วยยกระดับการทำงานของ PTT GSP ได้มากที่สุด? เพราะเหตุใด และท่านจะนำมาประยุกต์ใช้กับงานใด?',
+        type: 'text',
+        promptNumberStyle: 'fixed',
+        fixedNumberPrefix: '1.',
+      },
+      {
+        id: 'ptt-gsp-ms-q2',
+        title:
+          'จากสิ่งที่ได้เรียนรู้ ท่านคิดว่า PTT GSP ควรเตรียมความพร้อมด้านใดบ้าง เพื่อให้บุคลากรนำ AI และเครื่องมือดิจิทัลมาใช้ในการทำงานได้อย่างมีประสิทธิภาพและปลอดภัย?',
+        type: 'text',
+        promptNumberStyle: 'fixed',
+        fixedNumberPrefix: '2.',
+      },
+      tbaRating(
+        'ptt-gsp-ms-sat',
+        '3. ประเมินความพึงพอใจในการดูงาน (5 = มากที่สุด / 4 = มาก / 3 = ปานกลาง / 2 = น้อย / 1 = น้อยที่สุด)',
+        PTT_GSP_SATISFACTION_ITEMS
+      ),
+    ],
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function isPttGspInnoTour2EvaTemplate(
+  template: Pick<EvaEvaluationTemplate, 'id' | 'name'> | null | undefined
+): boolean {
+  if (!template) return false;
+  const name = template.name.trim().toUpperCase();
+  return (
+    template.id === PTT_GSP_INNO_TOUR_2_EVA_ID ||
+    name === PTT_GSP_INNO_TOUR_2_EVA_NAME.toUpperCase() ||
+    (name.includes('PTT GSP') && name.includes('INNO TOUR'))
+  );
+}
+
+/** เติม/อัปเดตเนื้อหาแบบประเมิน PTT GSP Inno Tour #2 */
+export function upgradePttGspInnoTour2EvaTemplate(
+  template: EvaEvaluationTemplate
+): EvaEvaluationTemplate {
+  if (!isPttGspInnoTour2EvaTemplate(template)) return template;
+  const hasArv = template.prompts.some(
+    (p) =>
+      p.id === 'ptt-gsp-arv-q1' ||
+      /สถานที่ 1\s*:\s*ARV/i.test(p.title || '') ||
+      (p.descriptionLines ?? []).some((l) => /สถานที่ 1\s*:\s*ARV/i.test(l.text))
+  );
+  const hasMs = template.prompts.some(
+    (p) =>
+      p.id === 'ptt-gsp-ms-q1' ||
+      /Microsoft Thailand/i.test(p.title || '') ||
+      (p.descriptionLines ?? []).some((l) => /Microsoft Thailand/i.test(l.text))
+  );
+  if (hasArv && hasMs) return template;
+  const fresh = createPttGspInnoTour2EvaTemplate(new Set([template.id]));
+  return {
+    ...fresh,
+    id: template.id,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function ensurePttGspInnoTour2EvaTemplate(
+  templates: EvaEvaluationTemplate[]
+): { templates: EvaEvaluationTemplate[]; added: EvaEvaluationTemplate | null } {
+  const upgraded = templates.map(upgradePttGspInnoTour2EvaTemplate);
+  const exists = upgraded.some((t) => isPttGspInnoTour2EvaTemplate(t));
+  if (exists) return { templates: upgraded, added: null };
+  const created = createPttGspInnoTour2EvaTemplate(new Set(upgraded.map((t) => t.id)));
+  return { templates: [created, ...upgraded], added: created };
+}

@@ -40,13 +40,16 @@ import {
   EVA_DEFAULT_FILL_LEAD_IN,
   buildEvaExportSheetRows,
   defaultEvaCommitmentRows,
+  ensurePttGspInnoTour2EvaTemplate,
   ensureThaiBeverageCanLimitedEvaTemplate,
   evaBaseIdFromName,
   evaUniqueIdFromName,
   getEvaFormLanguage,
   getPromptNumberStyle,
+  isPttGspInnoTour2EvaTemplate,
   isThaiBeverageCanLimitedEvaTemplate,
   loadStoredEvaTemplates,
+  PTT_GSP_INNO_TOUR_2_EVA_ID,
   THAI_BEVERAGE_CAN_LIMITED_EVA_ID,
   type EvaExportAnswer,
 } from '../lib/evaTemplates';
@@ -192,8 +195,10 @@ function readTemplates(): EvaEvaluationTemplate[] {
           const stored = loadStoredEvaTemplates();
           return stored.length === 0 ? DEFAULT_TEMPLATES : stored;
         })();
-  const { templates, added } = ensureThaiBeverageCanLimitedEvaTemplate(base);
-  if (added && typeof window !== 'undefined') {
+  const tba = ensureThaiBeverageCanLimitedEvaTemplate(base);
+  const ptt = ensurePttGspInnoTour2EvaTemplate(tba.templates);
+  const templates = ptt.templates;
+  if ((tba.added || ptt.added) && typeof window !== 'undefined') {
     localStorage.setItem(EVA_TEMPLATE_STORAGE_KEY, JSON.stringify(templates));
   }
   return templates;
@@ -463,24 +468,44 @@ const EvaEditorPage: React.FC = () => {
       }
       const source = mapped.length > 0 ? mapped : readTemplates();
       const beforeTba = source.find((t) => isThaiBeverageCanLimitedEvaTemplate(t));
-      const { templates: next, added } = ensureThaiBeverageCanLimitedEvaTemplate(source);
+      const beforePtt = source.find((t) => isPttGspInnoTour2EvaTemplate(t));
+      const tbaEnsured = ensureThaiBeverageCanLimitedEvaTemplate(source);
+      const { templates: next, added: addedPtt } = ensurePttGspInnoTour2EvaTemplate(tbaEnsured.templates);
       setTemplates(next);
       if (typeof window !== 'undefined') {
         localStorage.setItem(EVA_TEMPLATE_STORAGE_KEY, JSON.stringify(next));
       }
-      if (added) {
-        void syncTemplateToSupabase(added);
-        setSelectedId(added.id);
+      if (tbaEnsured.added) {
+        void syncTemplateToSupabase(tbaEnsured.added);
+      }
+      if (addedPtt) {
+        void syncTemplateToSupabase(addedPtt);
+        setSelectedId(addedPtt.id);
+        setMessage('สร้างแบบประเมิน PTT GSP : Inno Tour #2 แล้ว');
+      } else if (tbaEnsured.added) {
+        setSelectedId(tbaEnsured.added.id);
         setMessage('สร้างแบบประเมิน THAI BEVERAGE CAN LIMITED EVA แล้ว');
       } else {
+        const pttTpl = next.find((t) => isPttGspInnoTour2EvaTemplate(t));
         const tba = next.find((t) => isThaiBeverageCanLimitedEvaTemplate(t)) || next[0];
-        if (tba) {
-          setSelectedId(tba.id);
+        const focus = pttTpl || tba;
+        if (focus) {
+          setSelectedId(focus.id);
+          const upgradedPtt =
+            beforePtt &&
+            pttTpl &&
+            (beforePtt.prompts.length !== pttTpl.prompts.length ||
+              beforePtt.updatedAt !== pttTpl.updatedAt);
+          if (pttTpl && (upgradedPtt || !mapped.some((t) => t.id === pttTpl.id))) {
+            void syncTemplateToSupabase(pttTpl);
+          }
           const upgraded =
             beforeTba &&
+            tba &&
+            isThaiBeverageCanLimitedEvaTemplate(tba) &&
             (beforeTba.prompts.length !== tba.prompts.length ||
               beforeTba.updatedAt !== tba.updatedAt);
-          if (upgraded || !mapped.some((t) => t.id === tba.id)) {
+          if (upgraded || (tba && !mapped.some((t) => t.id === tba.id))) {
             void syncTemplateToSupabase(tba);
           }
         }
