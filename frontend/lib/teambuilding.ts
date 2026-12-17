@@ -1,6 +1,15 @@
 export const TEAMBUILDING_TEAMS_TABLE = 'teambuilding_teams';
 
-export const TEAMBUILDING_SQL_PATH = 'backend/supabase/sql/create_teambuilding_teams.sql';
+export const TEAMBUILDING_SQL_PATH = 'backend/supabase/sql/add_teambuilding_award_scores.sql';
+
+export const TEAMBUILDING_SCORE_CATEGORIES = [
+  { field: 'score', label: 'Activity Score' },
+  { field: 'harmony', label: 'Harmony' },
+  { field: 'sincerity', label: 'Sincerity' },
+  { field: 'pioneering_spirit', label: 'Pioneering Spirit' },
+] as const;
+
+export type TeambuildingScoreField = (typeof TEAMBUILDING_SCORE_CATEGORIES)[number]['field'];
 
 export const TEAMBUILDING_COLORS = [
   '#22d3ee',
@@ -19,6 +28,9 @@ export type TeambuildingTeam = {
   id: string;
   name: string;
   score: number;
+  harmony: number;
+  sincerity: number;
+  pioneering_spirit: number;
   color: string;
   sort_order: number;
   is_active: boolean;
@@ -28,7 +40,8 @@ export type TeambuildingTeam = {
 
 export type RankedTeambuildingTeam = TeambuildingTeam & { rank: number };
 
-export const TEAMBUILDING_SELECT = 'id, name, score, color, sort_order, is_active, created_at, updated_at';
+export const TEAMBUILDING_SELECT =
+  'id, name, score, harmony, sincerity, pioneering_spirit, color, sort_order, is_active, created_at, updated_at';
 
 export function parseScore(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -45,6 +58,9 @@ export function mapTeambuildingRow(row: Record<string, unknown>): TeambuildingTe
     id: String(row.id),
     name: String(row.name || ''),
     score: parseScore(row.score),
+    harmony: parseScore(row.harmony),
+    sincerity: parseScore(row.sincerity),
+    pioneering_spirit: parseScore(row.pioneering_spirit),
     color: typeof row.color === 'string' && row.color ? row.color : TEAMBUILDING_COLORS[0],
     sort_order: Number(row.sort_order) || 0,
     is_active: row.is_active !== false,

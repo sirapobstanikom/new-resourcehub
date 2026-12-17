@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Compass, Handshake, Heart, Trophy, type LucideIcon } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   formatScore,
   isTeambuildingTableMissingError,
   mapTeambuildingRow,
   rankTeams,
+  TEAMBUILDING_SCORE_CATEGORIES,
   TEAMBUILDING_SELECT,
   TEAMBUILDING_TEAMS_TABLE,
   type RankedTeambuildingTeam,
+  type TeambuildingScoreField,
   type TeambuildingTeam,
 } from '../lib/teambuilding';
 
@@ -23,6 +26,13 @@ const RANK_MASCOTS: Record<1 | 2 | 3, string> = {
 };
 const BOOBY_MASCOT = '/images/teambuilding/rank-mascot-last.jpg';
 const SCOREBOARD_BGM = '/sounds/teambuilding/scoreboard-bgm.mp3';
+
+const AWARD_ICONS: Record<TeambuildingScoreField, LucideIcon> = {
+  score: Trophy,
+  harmony: Handshake,
+  sincerity: Heart,
+  pioneering_spirit: Compass,
+};
 
 type SfxKind = 'enter' | 'reveal3' | 'reveal2' | 'reveal1' | 'booby' | 'rest';
 
@@ -206,7 +216,7 @@ const FIREWORK_COLORS = [
   '#FFAB00',
 ];
 
-/** หน้ารอ / หน้าเปิดงาน — กด Enter เพื่อเข้าหน้าแสดงลำดับ */
+/** Idle and showcase screen; press Enter to open the leaderboard. */
 function ShowcaseIdle({
   teams,
   canEnter,
@@ -300,7 +310,7 @@ function ShowcaseIdle({
         {canEnter ? (
           <>
             <p className="hino-show-sub mt-[1.8vh] text-[clamp(1rem,2.1vw,1.8rem)] font-bold text-[#4D4D4D]">
-              แดชบอร์ดคะแนนสด — ดูลำดับระหว่างกิจกรรม
+              Live scoreboard — follow team standings during the event
             </p>
             <button
               type="button"
@@ -312,25 +322,25 @@ function ShowcaseIdle({
               }}
             >
               <kbd>ENTER</kbd>
-              <span>กดเพื่อเข้าแดชบอร์ด</span>
+              <span>Open the dashboard</span>
             </button>
             <p className="hino-show-wait mt-[1.2vh] text-[clamp(0.7rem,1.2vw,1rem)] font-semibold tracking-[0.28em] text-[#E60027]">
               PRESS ENTER · LIVE LEADERBOARD
             </p>
             <p className="mt-[0.7vh] text-[clamp(0.65rem,1vw,0.85rem)] font-semibold tracking-[0.08em] text-[#8A8A8A]">
-              แตะหน้าจอเพื่อเปิดเพลงประกอบ
+              Tap anywhere to enable the music
             </p>
           </>
         ) : (
           <>
             <p className="hino-show-sub mt-[1.8vh] text-[clamp(1rem,2.1vw,1.8rem)] font-bold text-[#4D4D4D]">
-              กำลังเตรียมเปิดสกอร์บอร์ด
+              Preparing the scoreboard
             </p>
             <p className="hino-show-wait mt-[0.8vh] text-[clamp(0.7rem,1.2vw,1rem)] font-semibold tracking-[0.28em] text-[#E60027]">
               WAITING FOR TEAMS
             </p>
             <p className="mt-[0.7vh] text-[clamp(0.65rem,1vw,0.85rem)] font-semibold tracking-[0.08em] text-[#8A8A8A]">
-              แตะหน้าจอเพื่อเปิดเพลงประกอบ
+              Tap anywhere to enable the music
             </p>
           </>
         )}
@@ -353,7 +363,7 @@ function ShowcaseIdle({
           </div>
         ) : (
           <p className="hino-show-hint mt-[3vh] text-[clamp(0.75rem,1.2vw,1rem)] text-[#6B6B6B]">
-            เพิ่มทีมได้ที่ Admin → Dashboard Teambuilding
+            Add teams in Admin → Dashboard Teambuilding
           </p>
         )}
       </div>
@@ -387,7 +397,7 @@ function OrbitSpectacle({ teams, active }: { teams: RankedTeambuildingTeam[]; ac
   );
 }
 
-/** คะแนนวิ่ง — restartKey เปลี่ยนแล้วเริ่มนับใหม่จาก 0 */
+/** Animated score counter; a changed restartKey starts counting from zero. */
 function useAnimatedNumber(target: number, durationMs = 750, restartKey: number | string = 0): number {
   const [value, setValue] = useState(0);
   const fromRef = useRef(0);
@@ -408,7 +418,7 @@ function useAnimatedNumber(target: number, durationMs = 750, restartKey: number 
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / durationMs);
-      // ease-out แรงๆ ให้ช่วงท้ายช้าลงแบบนับคะแนน
+      // Use a strong ease-out so the count slows near the target.
       const eased = 1 - Math.pow(1 - t, 4);
       const next = from + (target - from) * eased;
       setValue(next);
@@ -450,7 +460,7 @@ function ScoreDelta({ score }: { score: number }) {
   );
 }
 
-/** FLIP: เลื่อนตำแหน่งลื่นๆ เมื่อการ์ดย้ายช่องอันดับ */
+/** Smoothly animate cards when their leaderboard positions change. */
 function useFlipMove(deps: unknown[]) {
   const ref = useRef<HTMLDivElement>(null);
   const prevRect = useRef<DOMRect | null>(null);
@@ -690,19 +700,24 @@ function PodiumCard({
   slideFrom,
   justRevealed,
   maxScore,
+  awardTitle,
+  awardKey,
 }: {
   team: RankedTeambuildingTeam;
   place: 1 | 2 | 3;
   slideFrom: 'up' | 'left' | 'right';
   justRevealed: boolean;
   maxScore: number;
+  awardTitle?: string;
+  awardKey?: TeambuildingScoreField;
 }) {
+  const AwardIcon = awardKey ? AWARD_ICONS[awardKey] : null;
   const [runKey, setRunKey] = useState(1);
   const wasRevealed = useRef(false);
   const countDuration = place === 1 ? 2600 : place === 2 ? 2200 : 2000;
   const shown = useAnimatedNumber(team.score, countDuration, runKey);
   const counting = Math.abs(shown - team.score) > 0.08;
-  // หลอดวิ่งตามเลขที่นับทุกเฟรม (0 → คะแนนทีม = 0% → 100%)
+  // Keep the progress bar synchronized with the animated score.
   const fillPct =
     team.score > 0 ? Math.max(0, Math.min(100, (shown / team.score) * 100)) : 0;
   const rankPct =
@@ -741,28 +756,45 @@ function PodiumCard({
   return (
     <div
       ref={flipRef}
-      className={`hino-podium-slot is-${place} ${rankShift ? `is-shift-${rankShift}` : ''}`}
+      className={`hino-podium-slot is-${place} ${awardKey ? `hino-award-slot award-${awardKey}` : ''} ${
+        rankShift ? `is-shift-${rankShift}` : ''
+      }`}
+      style={{ ['--team' as string]: team.color || HITACHI_RED }}
     >
-      <RankMascot place={place} celebrate={justRevealed} />
+      {AwardIcon ? (
+        <div className="hino-award-emblem" aria-hidden>
+          <AwardIcon size="1.8em" strokeWidth={2.2} />
+        </div>
+      ) : (
+        <RankMascot place={place} celebrate={justRevealed} />
+      )}
       <article
         className={`hino-podium-card is-place-${place} ${justRevealed ? `slide-${slideFrom}` : ''} ${
           rankShift ? 'is-rank-move' : ''
         } ${scoreBump ? 'is-score-bump' : ''} ${counting ? 'is-counting' : ''}`}
-        style={{ ['--team' as string]: team.color || HITACHI_RED }}
-        aria-label={`อันดับ ${place} ${team.name}`}
+        aria-label={`${awardTitle || `Rank ${place}`} ${team.name}`}
       >
-        {place === 1 && (
-          <div className="hino-podium-crown" aria-hidden>
-            <svg viewBox="0 0 64 40" className="hino-podium-crown-svg">
-              <path d="M6 32 L10 14 L22 26 L32 8 L42 26 L54 14 L58 32 Z" fill="currentColor" />
-              <rect x="6" y="32" width="52" height="6" rx="1.5" fill="currentColor" />
-            </svg>
+        {awardKey ? (
+          <div className="hino-award-heading">
+            <h3 className="hino-award-title">{awardTitle}</h3>
+            <span className="hino-award-winner-badge">TEAM WINNER</span>
           </div>
+        ) : (
+          <>
+            {place === 1 && (
+              <div className="hino-podium-crown" aria-hidden>
+                <svg viewBox="0 0 64 40" className="hino-podium-crown-svg">
+                  <path d="M6 32 L10 14 L22 26 L32 8 L42 26 L54 14 L58 32 Z" fill="currentColor" />
+                  <rect x="6" y="32" width="52" height="6" rx="1.5" fill="currentColor" />
+                </svg>
+              </div>
+            )}
+            <div className={`hino-podium-rank ${rankShift ? 'is-flip' : ''}`} aria-hidden>
+              {place}
+            </div>
+            <p className="hino-podium-label">Rank {place}</p>
+          </>
         )}
-        <div className={`hino-podium-rank ${rankShift ? 'is-flip' : ''}`} aria-hidden>
-          {place}
-        </div>
-        <p className="hino-podium-label">อันดับ {place}</p>
         <h3 className="hino-podium-name">{team.name}</h3>
         <div className="hino-podium-score-wrap">
           <ScoreDelta score={team.score} />
@@ -777,7 +809,7 @@ function PodiumCard({
           aria-valuemin={0}
           aria-valuemax={Math.round(team.score)}
           aria-valuenow={Math.round(shown)}
-          aria-label="แถบคะแนน"
+          aria-label="Score progress"
         >
           <div className="hino-podium-base-track">
             <div
@@ -907,7 +939,7 @@ function LiveDashboardRow({
   );
 }
 
-/** แดชบอร์ดระหว่างกิจกรรม — ลำดับคะแนนแบบเรียลไทม์ ก่อนพิธีประกาศผล */
+/** Live standings shown during the event before the awards are announced. */
 function LiveScoreDashboard({
   teams,
   maxScore,
@@ -935,21 +967,21 @@ function LiveScoreDashboard({
       <div className="hino-live-dash-head">
         <div className="hino-live-dash-head-text">
           <p className="hino-live-dash-kicker">LIVE LEADERBOARD</p>
-          <h2 className="hino-live-dash-title">ลำดับคะแนน</h2>
+          <h2 className="hino-live-dash-title">Team Standings</h2>
         </div>
         <button type="button" className="hino-live-reveal-btn" onClick={onStartReveal}>
-          ประกาศผล
+          Reveal Awards
           <kbd>ENTER</kbd>
         </button>
       </div>
 
-      <div className="hino-live-dash-list" role="list" aria-label="ลำดับทีมทั้งหมด">
+      <div className="hino-live-dash-list" role="list" aria-label="All team standings">
         {teams.map((team, i) => (
           <LiveDashboardRow key={team.id} team={team} index={i} maxScore={scoreCap} />
         ))}
       </div>
 
-      <p className="hino-live-dash-hint">ESC กลับหน้ารอ · กดประกาศผลเมื่อกิจกรรมจบ</p>
+      <p className="hino-live-dash-hint">ESC to return to the welcome screen · Reveal awards when the event ends</p>
     </div>
   );
 }
@@ -957,35 +989,25 @@ function LiveScoreDashboard({
 type RevealStage = number;
 
 function getRevealPlan(teams: RankedTeambuildingTeam[]) {
-  const top3 = teams.slice(0, 3);
-  const first = top3[0];
-  const second = top3[1];
-  const third = top3[2];
-  const revealOrder: { team: RankedTeambuildingTeam; place: 1 | 2 | 3; slideFrom: 'up' | 'left' | 'right' }[] = [];
-  if (third) revealOrder.push({ team: third, place: 3, slideFrom: 'right' });
-  if (second) revealOrder.push({ team: second, place: 2, slideFrom: 'left' });
-  if (first) revealOrder.push({ team: first, place: 1, slideFrom: 'up' });
-
-  const topRevealCount = revealOrder.length;
-  const booby = teams.length >= 2 ? teams[teams.length - 1] : null;
-  const middleRest = booby ? teams.slice(3).filter((t) => t.id !== booby.id) : teams.slice(3);
-  const hasMiddle = middleRest.length > 0;
-  const hasBooby = Boolean(booby);
-  // หลัง 3→2→1 เปิดบ๊วยก่อน แล้วค่อยอันดับที่เหลือ
-  const boobyStage = hasBooby ? topRevealCount + 1 : null;
-  const middleStage = hasMiddle ? topRevealCount + (hasBooby ? 1 : 0) + 1 : null;
-  const maxStage = middleStage ?? boobyStage ?? topRevealCount;
+  const revealOrder = TEAMBUILDING_SCORE_CATEGORIES.flatMap(({ field, label }) => {
+    if (teams.length === 0) return [];
+    const winner = teams.reduce((best, candidate) =>
+      candidate[field] > best[field] ? candidate : best
+    );
+    const maxScore = Math.max(1, ...teams.map((team) => team[field]));
+    return [{
+      awardKey: field,
+      awardTitle: label,
+      team: { ...winner, score: winner[field], rank: 1 },
+      place: 1 as const,
+      slideFrom: 'up' as const,
+      maxScore,
+    }];
+  });
 
   return {
     revealOrder,
-    topRevealCount,
-    middleRest,
-    booby,
-    hasMiddle,
-    hasBooby,
-    middleStage,
-    boobyStage,
-    maxStage,
+    maxStage: revealOrder.length > 0 ? 1 : 0,
   };
 }
 
@@ -1005,14 +1027,14 @@ function BoobyCard({
     <aside
       className={`hino-booby ${justRevealed ? 'is-in' : ''} ${counting ? 'is-counting' : ''}`}
       style={{ ['--team' as string]: team.color || '#8D6E63' }}
-      aria-label={`อันดับบ๊วย ${team.name}`}
+      aria-label={`Last-place team ${team.name}`}
     >
       <div className={`hino-mascot is-place-last ${justRevealed ? 'is-celebrate' : ''}`} aria-hidden>
         <img src={BOOBY_MASCOT} alt="" className="hino-mascot-img" draggable={false} />
         <span className="hino-mascot-glow" />
       </div>
       <div className="hino-booby-card">
-        <p className="hino-booby-badge">อันดับบ๊วย</p>
+        <p className="hino-booby-badge">Last Place</p>
         <div className="hino-booby-rank" aria-hidden>
           {team.rank}
         </div>
@@ -1027,7 +1049,7 @@ function BoobyCard({
         <div className="hino-booby-bar" aria-hidden>
           <span className="hino-booby-bar-fill" style={{ transform: `scaleX(${fillPct / 100})` }} />
         </div>
-        <p className="hino-booby-note">สู้ต่อไปนะ — หัวใจแชมป์ไม่แพ้ใคร</p>
+        <p className="hino-booby-note">Keep going — a champion's spirit never gives up.</p>
       </div>
     </aside>
   );
@@ -1051,32 +1073,21 @@ function RevealBoard({
   onPlaySfx: (kind: SfxKind) => void;
 }) {
   const plan = useMemo(() => getRevealPlan(teams), [teams]);
-  const {
-    revealOrder,
-    topRevealCount,
-    middleRest,
-    booby,
-    hasMiddle,
-    hasBooby,
-    middleStage,
-    boobyStage,
-    maxStage,
-  } = plan;
+  const { revealOrder, maxStage } = plan;
 
   const prevStage = useRef(stage);
   const [freshPlaces, setFreshPlaces] = useState<Set<number>>(() => new Set());
   const [firework, setFirework] = useState<{ place: 1 | 2 | 3 | 'last'; key: number } | null>(null);
-  const [boobyFresh, setBoobyFresh] = useState(false);
 
   useEffect(() => {
     const prev = prevStage.current;
     prevStage.current = stage;
     if (stage > prev && stage >= 1 && stage <= revealOrder.length) {
-      const place = revealOrder[stage - 1]?.place;
-      if (place) {
-        setFreshPlaces(new Set([place]));
-        setFirework({ place, key: Date.now() });
-        onPlaySfx(place === 1 ? 'reveal1' : place === 2 ? 'reveal2' : 'reveal3');
+      const award = revealOrder[stage - 1];
+      if (award) {
+        setFreshPlaces(new Set([award.place]));
+        setFirework({ place: award.place, key: Date.now() });
+        onPlaySfx('reveal1');
       }
       const t = window.setTimeout(() => setFreshPlaces(new Set()), 1400);
       const t2 = window.setTimeout(() => setFirework(null), 4200);
@@ -1085,50 +1096,21 @@ function RevealBoard({
         window.clearTimeout(t2);
       };
     }
-    if (stage > prev && hasBooby && stage === boobyStage) {
-      setBoobyFresh(true);
-      setFirework({ place: 'last', key: Date.now() });
-      onPlaySfx('booby');
-      const t = window.setTimeout(() => setBoobyFresh(false), 1600);
-      const t2 = window.setTimeout(() => setFirework(null), 4200);
-      return () => {
-        window.clearTimeout(t);
-        window.clearTimeout(t2);
-      };
-    }
-    if (stage > prev && hasMiddle && stage === middleStage) {
-      onPlaySfx('rest');
-    }
     if (stage < prev) {
       setFreshPlaces(new Set());
       setFirework(null);
-      setBoobyFresh(false);
     }
-  }, [stage, revealOrder, hasBooby, boobyStage, hasMiddle, middleStage, onPlaySfx]);
-
-  const boardMaxScore = useMemo(() => {
-    if (teams.length === 0) return 1;
-    return Math.max(1, ...teams.map((t) => t.score));
-  }, [teams]);
+  }, [stage, revealOrder, onPlaySfx]);
 
   const podiumEntries = useMemo(() => {
     if (stage < 1) return [];
-    return revealOrder.slice(0, Math.min(stage, revealOrder.length));
+    return revealOrder;
   }, [stage, revealOrder]);
-
-  const showMiddle = hasMiddle && middleStage != null && stage >= middleStage;
-  const showBooby = hasBooby && boobyStage != null && stage >= boobyStage && booby;
 
   const nextHint =
     stage >= maxStage
-      ? 'ครบแล้ว — กด RESET เพื่อเริ่มใหม่'
-      : stage < topRevealCount
-        ? `กดเพื่อเปิด อันดับ ${revealOrder[stage]?.place}`
-        : hasBooby && stage + 1 === boobyStage
-          ? 'กดเพื่อเปิด อันดับบ๊วย'
-          : hasMiddle && stage + 1 === middleStage
-            ? 'กดเพื่อเปิดอันดับที่เหลือ'
-            : 'กดขั้นถัดไป';
+      ? 'All done — press RESET to start over'
+      : 'Press to reveal all four award winners together';
 
   return (
     <div className="hino-orbit-stage">
@@ -1182,11 +1164,7 @@ function RevealBoard({
           </button>
         </div>
 
-        <div
-          className={`hino-podium-area ${showBooby ? 'has-booby' : ''} ${
-            stage === 0 ? 'is-ready-stage' : ''
-          }`}
-        >
+        <div className={`hino-podium-area ${stage === 0 ? 'is-ready-stage' : ''}`}>
           {stage === 0 && (
             <div className="hino-reveal-ready">
               <div className="hino-reveal-ready-hero">
@@ -1200,50 +1178,34 @@ function RevealBoard({
                 </div>
               </div>
               <div className="hino-reveal-ready-copy">
-                <p className="hino-reveal-ready-kicker">ORBITAL SCORE REVEAL</p>
-                <h2 className="hino-reveal-ready-title">พร้อมเปิดอันดับ</h2>
-                <p className="hino-reveal-ready-sub">กด NEXT / SPACE / ENTER เพื่อเปิดอันดับถัดไป</p>
+                <p className="hino-reveal-ready-kicker">TEAM AWARD REVEAL</p>
+                <h2 className="hino-reveal-ready-title">Ready to reveal 4 awards</h2>
+                <p className="hino-reveal-ready-sub">Press NEXT / SPACE / ENTER to reveal all four winners together</p>
                 <div className="hino-reveal-ready-pulse" aria-hidden />
               </div>
             </div>
           )}
 
           {stage >= 1 && (
-            <div className={`hino-podium-grid show-count-${Math.min(3, Math.max(1, topRevealCount))} is-live-move`}>
-              {podiumEntries.map(({ team, place, slideFrom }) => (
+            <div className="hino-podium-grid show-count-4 is-live-move">
+              {podiumEntries.map(({ team, place, slideFrom, awardTitle, awardKey, maxScore }) => (
                 <PodiumCard
-                  key={team.id}
+                  key={`${awardKey}-${team.id}`}
                   team={team}
                   place={place}
                   slideFrom={slideFrom}
                   justRevealed={freshPlaces.has(place)}
-                  maxScore={boardMaxScore}
+                  maxScore={maxScore}
+                  awardTitle={awardTitle}
+                  awardKey={awardKey}
                 />
               ))}
             </div>
           )}
 
-          {showBooby && booby && (
-            <BoobyCard team={booby} maxScore={boardMaxScore} justRevealed={boobyFresh} />
-          )}
         </div>
-
-        {showMiddle && middleRest.length > 0 && (
-          <section className="hino-rest-strip" aria-label="อันดับที่เหลือ">
-            <div className="hino-rest-head">
-              <span>อันดับที่เหลือ</span>
-              <span className="hino-rest-count">{middleRest.length} ทีม</span>
-            </div>
-            <div className="hino-rest-list">
-              {middleRest.map((team, i) => (
-                <RestCard key={team.id} team={team} index={i} maxScore={boardMaxScore} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {stage >= 1 && stage >= maxStage && !hasMiddle && !hasBooby && (
-          <p className="hino-reveal-done-note">แสดงครบทุกทีมแล้ว</p>
+        {stage >= 1 && stage >= maxStage && (
+          <p className="hino-reveal-done-note">All four awards have been announced</p>
         )}
       </div>
     </div>
@@ -1263,7 +1225,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
 
   const loadTeams = useCallback(async (options?: { silent?: boolean }) => {
     if (!isSupabaseConfigured) {
-      setError('ยังไม่ได้ตั้งค่า Supabase');
+      setError('Supabase is not configured.');
       setLoading(false);
       return;
     }
@@ -1276,7 +1238,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
     if (fetchError) {
       setError(
         isTeambuildingTableMissingError(fetchError.message)
-          ? 'ยังไม่มีตารางทีม — ให้แอดมินตั้งค่าในหน้า Admin ก่อน'
+          ? 'The teams table is missing. Please set it up from the Admin page first.'
           : fetchError.message
       );
       return;
@@ -1419,7 +1381,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
               toggleMute();
             }}
             className="rounded-md border border-[#CFCFCF] bg-white px-2.5 py-1 text-[clamp(0.55rem,0.85vw,0.75rem)] font-bold tracking-[0.14em] text-[#4D4D4D] transition hover:border-[#E60027] hover:bg-[#E60027] hover:text-white"
-            aria-label={muted ? 'เปิดเสียง' : 'ปิดเสียง'}
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
           >
             {muted ? 'UNMUTE' : 'MUTE'}
           </button>
@@ -2015,9 +1977,13 @@ const TeambuildingScoreboardPage: React.FC = () => {
           grid-template-areas: "p2 p1";
         }
         .hino-podium-grid.show-count-3 {
-          /* เปิด 3→2→1 แต่ตำแหน่งคงที่: 2 | 1 | 3 */
+          /* Keep the podium positions fixed while revealing third, second, then first. */
           grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
           grid-template-areas: "p2 p1 p3";
+        }
+        .hino-podium-grid.show-count-4 {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          align-items: stretch;
         }
         .hino-podium-slot {
           width: 100%;
@@ -2226,10 +2192,105 @@ const TeambuildingScoreboardPage: React.FC = () => {
         .hino-podium-slot.is-1 { grid-area: p1; z-index: 3; }
         .hino-podium-slot.is-2 { grid-area: p2; z-index: 2; }
         .hino-podium-slot.is-3 { grid-area: p3; z-index: 1; }
+        .hino-podium-grid.show-count-4 .hino-podium-slot { grid-area: auto; }
+        .hino-award-slot {
+          overflow: visible;
+          padding-bottom: clamp(1.25rem, 3vh, 1.9rem);
+        }
         .hino-podium-slot.is-shift-up { z-index: 5; }
         .hino-podium-slot.is-shift-down { z-index: 4; }
         .hino-podium-grid.show-count-1 .hino-podium-slot.is-1 {
           max-width: min(100%, 520px);
+        }
+        .hino-award-slot {
+          --award-color: var(--team);
+          --award-soft: color-mix(in srgb, var(--team) 14%, #fff);
+        }
+        .hino-award-emblem {
+          position: relative;
+          z-index: 3;
+          display: grid;
+          place-items: center;
+          flex: 0 0 auto;
+          width: clamp(3.2rem, 8vh, 5rem);
+          aspect-ratio: 1;
+          margin-bottom: -0.75rem;
+          border: 3px solid #fff;
+          border-radius: 50%;
+          background: var(--award-soft);
+          color: var(--award-color);
+          box-shadow: 0 8px 18px color-mix(in srgb, var(--award-color) 25%, transparent);
+        }
+        .hino-award-slot.award-sincerity .hino-award-emblem { border-radius: 50% 50% 18% 50%; }
+        .hino-award-slot.award-harmony .hino-award-emblem { border-radius: 28%; }
+        .hino-award-slot.award-pioneering_spirit .hino-award-emblem { border-radius: 22%; }
+        .hino-award-heading {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 0.35rem;
+          width: 100%;
+          padding: clamp(0.45rem, 1vh, 0.75rem) 0.35rem;
+          border: 1px solid color-mix(in srgb, var(--award-color) 25%, #fff);
+          border-radius: 12px;
+          background: var(--award-soft);
+        }
+        .hino-award-title {
+          margin: 0;
+          color: var(--award-color);
+          font-size: clamp(1rem, 2.1vh, 1.6rem);
+          font-weight: 900;
+          line-height: 1.12;
+          letter-spacing: 0.02em;
+          overflow-wrap: anywhere;
+          text-align: center;
+        }
+        .hino-award-winner-badge {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0;
+          padding: 0.15rem 0.6rem;
+          border-radius: 999px;
+          background: color-mix(in srgb, var(--award-color) 10%, #fff);
+          color: var(--award-color);
+          font-size: clamp(0.55rem, 0.9vh, 0.72rem);
+          font-weight: 900;
+          letter-spacing: 0.15em;
+        }
+        .hino-award-slot .hino-podium-card.is-place-1 {
+          border-color: color-mix(in srgb, var(--award-color) 45%, #fff);
+          border-bottom: 2px solid color-mix(in srgb, var(--award-color) 45%, #fff);
+          border-radius: clamp(14px, 1.8vw, 24px);
+          background: linear-gradient(180deg, #fff 0%, var(--award-soft) 100%);
+          box-shadow: 0 12px 30px color-mix(in srgb, var(--award-color) 15%, transparent);
+        }
+        .hino-award-slot .hino-podium-card.is-place-1::before {
+          background: linear-gradient(90deg, var(--award-color), color-mix(in srgb, var(--award-color) 38%, #fff));
+        }
+        .hino-award-slot .hino-podium-label,
+        .hino-award-slot .hino-podium-score,
+        .hino-award-slot .hino-podium-card.is-place-1 .hino-podium-score,
+        .hino-award-slot .hino-podium-card.is-place-1 .hino-podium-base-meta {
+          color: var(--award-color);
+        }
+        .hino-award-slot .hino-podium-name {
+          margin-top: clamp(0.55rem, 1.5vh, 0.9rem);
+        }
+        .hino-award-slot .hino-podium-score-wrap {
+          margin-top: clamp(3rem, 14vh, 6rem);
+        }
+        .hino-award-slot .hino-podium-base {
+          margin-top: auto;
+        }
+        .hino-award-slot .hino-podium-card.is-place-1 .hino-podium-base-fill {
+          background: var(--award-color);
+          box-shadow: 0 0 14px color-mix(in srgb, var(--award-color) 40%, transparent);
+        }
+        .hino-award-slot .hino-podium-card.is-place-1 .hino-podium-base-knob {
+          border-color: var(--award-color);
+          box-shadow: 0 2px 10px color-mix(in srgb, var(--award-color) 30%, transparent);
         }
 
         .hino-podium-card {
@@ -3146,7 +3207,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
           100% { opacity: 0; transform: translate(var(--cx), 115vh) rotate(var(--rot)) scale(1.05); }
         }
 
-        /* จอสั้น / โปรเจคเตอร์ — คงโพเดียมแนวนอน แต่ย่อช่องว่าง */
+        /* Short displays and projectors: preserve the horizontal podium and reduce spacing. */
         @media (max-height: 820px) {
           .hino-tb-header { padding-top: 0.35rem !important; padding-bottom: 0.35rem !important; }
           .hino-reveal-ready-orbit {
@@ -3180,7 +3241,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
           .hino-show-orbit-d { display: none; }
         }
 
-        /* จอแคบแนวตั้ง — เรียงโพเดียมลงแนวตั้ง */
+        /* Narrow portrait displays: stack podium cards vertically. */
         @media (max-width: 720px) {
           .hino-podium-area {
             flex-direction: column;
@@ -3206,7 +3267,8 @@ const TeambuildingScoreboardPage: React.FC = () => {
           .hino-booby-bar { margin-top: 0.2rem; }
           .hino-booby-note { width: 100%; }
           .hino-podium-grid.show-count-2,
-          .hino-podium-grid.show-count-3 {
+          .hino-podium-grid.show-count-3,
+          .hino-podium-grid.show-count-4 {
             grid-template-columns: minmax(0, 1fr);
             grid-auto-rows: minmax(0, 1fr);
             align-items: stretch;
@@ -3224,6 +3286,12 @@ const TeambuildingScoreboardPage: React.FC = () => {
               "p3"
               "p2"
               "p1";
+          }
+          .hino-podium-grid.show-count-4 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+            grid-template-areas: none;
+            overflow: auto;
           }
           .hino-podium-slot {
             flex-direction: row;
@@ -3264,6 +3332,25 @@ const TeambuildingScoreboardPage: React.FC = () => {
             text-align: left;
           }
           .hino-podium-card.is-place-1 { border-bottom-color: #E60027; }
+          .hino-award-emblem {
+            width: clamp(3.2rem, 14vw, 5rem);
+            margin: 0;
+            flex-shrink: 0;
+          }
+          .hino-award-slot { padding-bottom: 0; }
+          .hino-award-winner-badge {
+            margin: 0;
+            padding: 0.18rem 0.55rem;
+          }
+          .hino-award-heading {
+            flex: 1 1 100%;
+            padding: 0.35rem 0.5rem;
+          }
+          .hino-award-title {
+            font-size: clamp(0.95rem, 3.6vw, 1.25rem);
+          }
+          .hino-award-slot .hino-podium-score-wrap { margin-top: 0; }
+          .hino-award-slot .hino-podium-base { margin: 0.35rem 0 0; }
           .hino-podium-base {
             width: 100%;
             margin: 0.35rem 0 0;
@@ -3288,6 +3375,7 @@ const TeambuildingScoreboardPage: React.FC = () => {
             -webkit-line-clamp: 1;
             font-size: clamp(0.95rem, 3.5vw, 1.25rem);
           }
+          .hino-award-slot .hino-podium-name { margin-top: 0.35rem; }
           .hino-podium-card.is-place-1 .hino-podium-name { font-size: clamp(1.05rem, 4vw, 1.4rem); }
           .hino-podium-score,
           .hino-podium-card.is-place-1 .hino-podium-score {

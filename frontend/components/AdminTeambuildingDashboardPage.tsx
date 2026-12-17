@@ -7,6 +7,7 @@ import {
   parseScore,
   rankTeams,
   TEAMBUILDING_COLORS,
+  TEAMBUILDING_SCORE_CATEGORIES,
   TEAMBUILDING_SELECT,
   TEAMBUILDING_SQL_PATH,
   TEAMBUILDING_TEAMS_TABLE,
@@ -190,6 +191,9 @@ const AdminTeambuildingDashboardPage: React.FC = () => {
       name: trimmed,
       color,
       score: 0,
+      harmony: 0,
+      sincerity: 0,
+      pioneering_spirit: 0,
       sort_order: teams.length + 1,
       is_active: true,
     });
@@ -220,7 +224,13 @@ const AdminTeambuildingDashboardPage: React.FC = () => {
     if (!window.confirm('รีเซ็ตคะแนนทุกทีมเป็น 0 ?')) return;
     const { error: resetError } = await supabase
       .from(TEAMBUILDING_TEAMS_TABLE)
-      .update({ score: 0, updated_at: new Date().toISOString() })
+      .update({
+        score: 0,
+        harmony: 0,
+        sincerity: 0,
+        pioneering_spirit: 0,
+        updated_at: new Date().toISOString(),
+      })
       .in(
         'id',
         teams.map((t) => t.id)
@@ -369,7 +379,7 @@ const AdminTeambuildingDashboardPage: React.FC = () => {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] uppercase tracking-wider text-gray-500">คะแนน</p>
+                    <p className="text-[10px] uppercase tracking-wider text-gray-500">คะแนนรวม</p>
                     <input
                       key={`${team.id}-score-${team.score}`}
                       defaultValue={String(team.score)}
@@ -385,6 +395,28 @@ const AdminTeambuildingDashboardPage: React.FC = () => {
                       aria-label={`คะแนนทีม ${team.name}: ${formatScore(team.score)}`}
                     />
                   </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {TEAMBUILDING_SCORE_CATEGORIES.slice(1).map(({ field, label }) => (
+                    <label key={field} className="rounded-lg border border-[#D6D4CC] bg-white px-2 py-1.5">
+                      <span className="mb-1 block text-[10px] font-semibold text-gray-500">{label}</span>
+                      <input
+                        key={`${team.id}-${field}-${team[field]}`}
+                        defaultValue={String(team[field])}
+                        inputMode="decimal"
+                        onBlur={(e) => {
+                          const next = parseScore(e.target.value);
+                          if (next !== team[field]) void updateTeam(team.id, { [field]: next });
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                        }}
+                        className="w-full rounded-md border border-[#D6D4CC] bg-gray-100 px-2 py-1 text-right text-lg font-bold text-gray-900 focus:border-yellow-400 focus:outline-none"
+                        aria-label={`${label} ทีม ${team.name}: ${formatScore(team[field])}`}
+                      />
+                    </label>
+                  ))}
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
