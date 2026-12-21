@@ -71,6 +71,7 @@ const InnovationEvaluationPage = lazy(() => import('./components/InnovationEvalu
 const AdminInnovationEvaluateesPage = lazy(() => import('./components/AdminInnovationEvaluateesPage'));
 const AdminAssessmentLinksQrPage = lazy(() => import('./components/AdminAssessmentLinksQrPage'));
 const AdminPdfCompressPage = lazy(() => import('./components/AdminPdfCompressPage'));
+const AdminTeamDigitalWorksPage = lazy(() => import('./components/AdminTeamDigitalWorksPage'));
 const RoundRoleViewer = lazy(() => import('./components/RoundRoleViewer'));
 const WhaleDoneRolePlayDashboardPage = lazy(
   () => import('./components/WhaleDoneRolePlayDashboardPage')
@@ -311,6 +312,7 @@ const App: React.FC = () => {
               <Route path="innovation-evaluatees" element={<AdminInnovationEvaluateesPage />} />
               <Route path="assessment-links" element={<AdminAssessmentLinksQrPage />} />
               <Route path="pdf-compress" element={<AdminPdfCompressPage />} />
+              <Route path="teamdigital-works" element={<AdminTeamDigitalWorksPage />} />
               <Route path="round-role" element={<Navigate to="/round-role" replace />} />
               <Route
                 path="whale-done-role-play"

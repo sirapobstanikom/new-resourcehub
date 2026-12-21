@@ -52,6 +52,7 @@ const AdminLayoutWithSidebar: React.FC = () => {
   const isAssessmentLinks = location.pathname === '/admin/assessment-links';
   const isPdfCompress = location.pathname === '/admin/pdf-compress';
   const isChangePassword = location.pathname === '/admin/change-password';
+  const isTeamDigitalWorks = location.pathname === '/admin/teamdigital-works';
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const showLeaveManageLink = user?.email != null && ADMIN_LEAVE_MANAGER_EMAILS.includes(user.email);
   type AdminUserRow = {
@@ -419,9 +420,15 @@ const AdminLayoutWithSidebar: React.FC = () => {
         )}
         <Link
           to="/admin"
-          className={`block py-2.5 px-3 rounded-lg text-sm font-medium transition-colors ${!isLeave && !isLeaveManage && !isCourseOutingTrainer && !isCourseOutingSupport && !isStickycloud && !isMinddojoUsers && !isInnoClubSecondVote && !isInnoClubDashboard && !isTeambuildingDashboard && !isInnovationEvaluatees && !isAssessmentLinks && !isPdfCompress ? 'bg-[#FFCC00]/25 text-gray-900 font-medium' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
+          className={`block py-2.5 px-3 rounded-lg text-sm font-medium transition-colors ${!isLeave && !isLeaveManage && !isCourseOutingTrainer && !isCourseOutingSupport && !isStickycloud && !isMinddojoUsers && !isInnoClubSecondVote && !isInnoClubDashboard && !isTeambuildingDashboard && !isInnovationEvaluatees && !isAssessmentLinks && !isPdfCompress && !isChangePassword && !isTeamDigitalWorks ? 'bg-[#FFCC00]/25 text-gray-900 font-medium' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
         >
           ดูข้อมูล Database
+        </Link>
+        <Link
+          to="/admin/teamdigital-works"
+          className={`block py-2.5 px-3 rounded-lg text-sm font-medium transition-colors ${isTeamDigitalWorks ? 'bg-cyan-100 text-cyan-950 font-medium' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
+        >
+          เก็บผลงาน TeamDigital
         </Link>
         <Link
           to="/admin/pdf-compress"
