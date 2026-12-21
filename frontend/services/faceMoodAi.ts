@@ -73,7 +73,10 @@ ${FACE_MOOD_IDS.map((id) => `- ${id} (${FACE_MOODS[id].title}): ${EKMAN_DEFINITI
 - ค่าที่ห่างจาก 50 มาก (ต่ำกว่า 25 หรือสูงกว่า 75) สำคัญกว่าค่าที่ใกล้ 50
 - ถ้ากล้ามเนื้อยิ้มสูง ค่าคิ้วต่ำ/ตาหรี่/ปากบางที่ตามมาเป็นผลของการยิ้ม ไม่ใช่สัญญาณของความโกรธหรือรังเกียจ
 - fear กับ surprise ต่างกันที่คิ้ว: surprise คิ้วยกสูงทั้งแนว, fear หัวคิ้วยกและชิดกัน (คิ้วลู่)
-- contempt ต้องมีความไม่สมมาตรของมุมปาก, disgust ต้องมีสัญญาณที่จมูกหรือริมฝีปากบน
+- contempt ต้องเป็นยิ้มมุมปากข้างเดียวจริง ๆ คือข้างหนึ่งยิ้มชัด แต่อีกข้างแทบไม่ยิ้ม และมุมปากสูงไม่เท่ากันชัด
+- ถ้ายิ้มชัดทั้งสองข้าง ให้เป็น happiness แม้ค่าความต่างของแรงยิ้มซ้าย-ขวาจะสูง เพราะคนยิ้มแรงมักมีค่านี้สูงตามไปด้วย ห้ามตีความเป็น contempt
+- ห้ามตัดสิน contempt จากเปอร์เซ็นไทล์ smileAsym หรือ mouthAsym เพียงอย่างเดียว ถ้าค่าดิบยังต่ำหรือเป็นการยิ้มสองข้าง
+- disgust ต้องมีสัญญาณที่จมูกหรือริมฝีปากบน
 - ดูภาพรวมหลายค่าร่วมกัน ไม่ตัดสินจากค่าเดียว
 - ห้ามกล่าวถึงบุคลิกภาพ นิสัย หรือความสามารถจริงของผู้ใช้ และห้ามบอกว่าผู้ใช้รู้สึกอารมณ์นั้นจริง พูดเฉพาะ "หน้านิ่งดูคล้ายอารมณ์ไหน" และผลต่อความรู้สึกของคนที่เห็น ใช้น้ำเสียงเป็นมิตร ไม่ตัดสิน
 
@@ -98,7 +101,7 @@ export async function getFaceMoodVerdict(metrics: FaceMetrics, norms: FaceNorms)
   const z = metricDeviations(metrics, norms);
   const measurements = FACE_METRIC_IDS.map(
     (id) =>
-      `- ${METRIC_MEANINGS[id]}: เปอร์เซ็นไทล์ ${Math.round(levels[id] * 100)} (${levels[id] >= 0.5 ? FACE_METRIC_LABELS[id].high : FACE_METRIC_LABELS[id].low}, z = ${z[id].toFixed(2)})`,
+      `- ${METRIC_MEANINGS[id]}: ค่าดิบ ${metrics[id].toFixed(3)}, เปอร์เซ็นไทล์ ${Math.round(levels[id] * 100)} (${levels[id] >= 0.5 ? FACE_METRIC_LABELS[id].high : FACE_METRIC_LABELS[id].low}, z = ${z[id].toFixed(2)})`,
   ).join('\n');
 
   try {

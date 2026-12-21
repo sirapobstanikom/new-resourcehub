@@ -270,11 +270,18 @@ const MbtiAssessment: React.FC = () => {
   };
 
   const handleRestart = () => {
+    setReg(EMPTY_REG);
+    setConsent(false);
+    setRegError(null);
     setAnswers({});
     setPage(0);
     setResult(null);
     setShowMissing(false);
-    setStep('test');
+    setIntroOpen(false);
+    setStep('register');
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {}
   };
 
   const handleDownloadPng = async () => {
@@ -304,7 +311,7 @@ const MbtiAssessment: React.FC = () => {
     return (
       <div className="min-h-[100dvh] bg-white text-black [color-scheme:light]">
         <div className="grid min-h-[100dvh] md:grid-cols-2">
-          <section className="relative flex min-h-[52dvh] flex-col overflow-hidden bg-[#FBF6E8] px-6 pb-6 pt-6 sm:px-10 sm:pt-8 md:min-h-[100dvh] md:px-10 lg:px-12">
+          <section className="relative flex min-h-[52dvh] flex-col overflow-visible bg-[#FBF6E8] px-6 pb-6 pt-6 sm:px-10 sm:pt-8 md:min-h-[100dvh] md:px-8 lg:px-12">
             <div className="pointer-events-none absolute -left-16 top-24 h-56 w-56 rounded-full bg-[#FFE9A3]/70 blur-2xl" />
             <div className="pointer-events-none absolute -right-10 bottom-24 h-64 w-64 rounded-full bg-white/70 blur-2xl" />
 
@@ -334,7 +341,7 @@ const MbtiAssessment: React.FC = () => {
             <img
               src={MBTI_ASSETS.registerIllustration}
               alt="MBTI – Discovery your personality"
-              className="relative z-10 mx-auto mt-4 w-full max-w-[560px] select-none md:mt-5 lg:mt-6 lg:max-w-[620px]"
+              className="relative z-10 mx-auto mt-3 w-full max-w-[680px] select-none object-contain md:mt-4 lg:mt-5 lg:max-w-[760px]"
               draggable={false}
             />
 

@@ -296,10 +296,11 @@ const GameFaceScan: React.FC = () => {
     void (async () => {
       const verdict = await getFaceMoodVerdict(metrics, norms);
       if (token !== scanTokenRef.current) return;
-      const final: ScanResult = verdict
+      // AI เคยตีความยิ้มสองข้างเป็นหน้าดูแคลน จึงใช้ผลจากค่าที่วัดได้เป็นหลัก และรับคำอธิบายจาก AI เฉพาะเมื่อตรงกับผลนั้น
+      const aiAgrees = Boolean(verdict && verdict.moodId === pending.mood.id);
+      const final: ScanResult = aiAgrees && verdict
         ? {
             ...pending,
-            mood: FACE_MOODS[verdict.moodId],
             moodScores: verdict.moodScores,
             source: 'ai',
             aiSummary: verdict.summary,

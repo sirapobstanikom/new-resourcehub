@@ -322,9 +322,13 @@ const moodContributions = (mood: FaceMoodId, metrics: FaceMetrics, norms: FaceNo
   const entries = Object.entries(MOOD_FORMULAS[mood]) as [FaceMetricId, number][];
   const weightNorm = Math.sqrt(entries.reduce((sum, [, w]) => sum + w * w, 0));
   const damp = mood === 'happiness' ? 0 : smileStrength(metrics);
+  // ยิ้มเต็มสองข้างทำให้ smileAsym สูงตามได้ แม้ไม่ได้ยิ้มมุมปากข้างเดียว
+  const twoSidedSmile = metrics.smile >= 0.22 && metrics.smileAsym / Math.max(metrics.smile, 0.08) < 0.28;
   return entries.map(([id, w]) => {
     const raw = (w * z[id]) / weightNorm;
-    return { id, contribution: raw > 0 ? raw * (1 - damp) : raw };
+    let contribution = raw > 0 ? raw * (1 - damp) : raw;
+    if (mood === 'contempt' && twoSidedSmile && contribution > 0) contribution = 0;
+    return { id, contribution };
   });
 };
 
