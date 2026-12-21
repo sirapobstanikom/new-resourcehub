@@ -3,6 +3,7 @@ import { EMPLOYEES } from './employeeDirectory';
 
 export const TEAMDIGITAL_BUCKET = 'teamdigital-works';
 export const TEAMDIGITAL_TABLE = 'teamdigital_works';
+export const TEAMDIGITAL_DEFAULT_YEAR = 2026;
 
 export type TeamDigitalMediaKind = 'image' | 'video' | 'link';
 export type TeamDigitalCategory = 'dev' | 'uxui' | 'fix';
@@ -39,6 +40,17 @@ export function parseTeamDigitalCategory(raw: unknown): TeamDigitalCategory {
   return 'dev';
 }
 
+export function parseTeamDigitalYear(raw: unknown): number {
+  const n = Number(raw);
+  if (Number.isInteger(n) && n >= 2000 && n <= 2100) return n;
+  return TEAMDIGITAL_DEFAULT_YEAR;
+}
+
+export function teamDigitalYearChoices(extra: number[] = []): number[] {
+  const years = new Set<number>([2024, 2025, TEAMDIGITAL_DEFAULT_YEAR, 2027, 2028, ...extra]);
+  return [...years].filter((y) => Number.isInteger(y)).sort((a, b) => b - a);
+}
+
 export type TeamDigitalMediaItem = {
   id: string;
   kind: TeamDigitalMediaKind;
@@ -50,6 +62,7 @@ export type TeamDigitalWork = {
   id: string;
   title: string;
   category: TeamDigitalCategory;
+  year: number;
   owners: string[];
   description: string;
   media: TeamDigitalMediaItem[];
@@ -116,6 +129,7 @@ export function normalizeWorkRow(row: Record<string, unknown>): TeamDigitalWork 
     id: String(row.id),
     title: String(row.title ?? ''),
     category: parseTeamDigitalCategory(row.category),
+    year: parseTeamDigitalYear(row.year),
     owners: Array.isArray(row.owners) ? row.owners.map((o) => String(o).trim()).filter(Boolean) : [],
     description: String(row.description ?? ''),
     media: parseTeamDigitalMedia(row.media),

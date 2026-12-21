@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import {
   TEAMDIGITAL_CATEGORIES,
+  TEAMDIGITAL_DEFAULT_YEAR,
   TEAMDIGITAL_MEMBERS,
   TEAMDIGITAL_TABLE,
+  teamDigitalYearChoices,
   guessMediaKind,
   isTeamDigitalCategory,
   makeMediaItem,
@@ -24,14 +27,16 @@ const ACCEPT_MEDIA = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/
 type Draft = {
   title: string;
   category: TeamDigitalCategory;
+  year: number;
   owners: string[];
   description: string;
   media: TeamDigitalMediaItem[];
 };
 
-const emptyDraft = (): Draft => ({
+const emptyDraft = (year = TEAMDIGITAL_DEFAULT_YEAR): Draft => ({
   title: '',
   category: 'dev',
+  year,
   owners: [],
   description: '',
   media: [],
@@ -187,6 +192,74 @@ const ImageCarousel: React.FC<{
   );
 };
 
+const YearPicker: React.FC<{
+  years: number[];
+  value: number;
+  onChange: (year: number) => void;
+  size?: 'lg' | 'md';
+}> = ({ years, value, onChange, size = 'lg' }) => {
+  const ordered = [...years].sort((a, b) => a - b);
+  const idx = Math.max(0, ordered.indexOf(value));
+  const prev = ordered[idx - 1];
+  const next = ordered[idx + 1];
+  const large = size === 'lg';
+
+  return (
+    <div
+      className={`relative overflow-hidden rounded-3xl border border-cyan-400/25 bg-gradient-to-br from-cyan-400/15 via-[#0d1b2a] to-[#07111c] shadow-[0_0_40px_rgba(34,211,238,.12)] ${
+        large ? 'px-4 py-5 sm:px-6 sm:py-6' : 'px-3 py-4'
+      }`}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(34,211,238,.18),transparent_55%)]" />
+      <div className="relative flex items-center justify-between gap-3">
+        <button
+          type="button"
+          disabled={prev == null}
+          onClick={() => prev != null && onChange(prev)}
+          className={`flex shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-white transition hover:border-cyan-400/40 hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-30 ${
+            large ? 'h-14 w-14' : 'h-11 w-11'
+          }`}
+          aria-label="ปีก่อนหน้า"
+        >
+          <ChevronLeft className={large ? 'h-7 w-7' : 'h-5 w-5'} />
+        </button>
+
+        <div className="min-w-0 flex-1 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-cyan-300">ปีผลงาน</p>
+          <p className={`mt-1 font-black tracking-tight text-white ${large ? 'text-5xl sm:text-6xl' : 'text-4xl'}`}>
+            {value}
+          </p>
+          <div className="mt-3 flex justify-center gap-1.5">
+            {ordered.map((year) => (
+              <button
+                key={year}
+                type="button"
+                onClick={() => onChange(year)}
+                className={`h-1.5 rounded-full transition ${
+                  year === value ? 'w-8 bg-cyan-300' : 'w-1.5 bg-white/25 hover:bg-white/50'
+                }`}
+                aria-label={`เลือกปี ${year}`}
+              />
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={next == null}
+          onClick={() => next != null && onChange(next)}
+          className={`flex shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-white transition hover:border-cyan-400/40 hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-30 ${
+            large ? 'h-14 w-14' : 'h-11 w-11'
+          }`}
+          aria-label="ปีถัดไป"
+        >
+          <ChevronRight className={large ? 'h-7 w-7' : 'h-5 w-5'} />
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const AdminTeamDigitalWorksPage: React.FC = () => {
   const { user } = useAuth();
   const [works, setWorks] = useState<TeamDigitalWork[]>([]);
@@ -195,6 +268,7 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | TeamDigitalCategory>('all');
   const [ownerFilter, setOwnerFilter] = useState<'all' | string>('all');
+  const [yearFilter, setYearFilter] = useState(TEAMDIGITAL_DEFAULT_YEAR);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -231,17 +305,23 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
     setError(null);
     const { data, error: loadErr } = await supabase
       .from(TEAMDIGITAL_TABLE)
-      .select('id, title, category, owners, description, media, created_by_email, created_at, updated_at')
+      .select('id, title, category, year, owners, description, media, created_by_email, created_at, updated_at')
       .order('updated_at', { ascending: false });
-    if (loadErr && /category/i.test(loadErr.message)) {
+    if (loadErr && /category|year/i.test(loadErr.message)) {
       const fallback = await supabase
         .from(TEAMDIGITAL_TABLE)
-        .select('id, title, owners, description, media, created_by_email, created_at, updated_at')
+        .select('id, title, category, owners, description, media, created_by_email, created_at, updated_at')
         .order('updated_at', { ascending: false });
-      if (!fallback.error) {
+      const fallback2 = fallback.error
+        ? await supabase
+            .from(TEAMDIGITAL_TABLE)
+            .select('id, title, owners, description, media, created_by_email, created_at, updated_at')
+            .order('updated_at', { ascending: false })
+        : fallback;
+      if (!fallback2.error) {
         setSetupHint(true);
-        setError('ยังไม่มีคอลัมน์หมวดหมู่ — รัน SQL ใน Supabase ก่อน');
-        setWorks(((fallback.data ?? []) as Record<string, unknown>[]).map(normalizeWorkRow));
+        setError('ยังไม่มีคอลัมน์หมวดหมู่หรือปี — รัน SQL ใน Supabase ก่อน');
+        setWorks(((fallback2.data ?? []) as Record<string, unknown>[]).map(normalizeWorkRow));
         setLoading(false);
         return;
       }
@@ -288,11 +368,13 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return works.filter((w) => {
+      if (w.year !== yearFilter) return false;
       if (categoryFilter !== 'all' && w.category !== categoryFilter) return false;
       if (ownerFilter !== 'all' && !w.owners.includes(ownerFilter)) return false;
       if (!q) return true;
       const hay = [
         w.title,
+        String(w.year),
         teamDigitalCategoryLabel(w.category),
         w.description,
         ...w.owners,
@@ -302,11 +384,16 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [works, query, categoryFilter, ownerFilter]);
+  }, [works, query, categoryFilter, ownerFilter, yearFilter]);
+
+  const yearOptions = useMemo(
+    () => teamDigitalYearChoices(works.map((w) => w.year)),
+    [works],
+  );
 
   const openCreate = () => {
     setEditingId(null);
-    setDraft(emptyDraft());
+    setDraft(emptyDraft(yearFilter));
     setLinkInput('');
     setEditorOpen(true);
   };
@@ -316,6 +403,7 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
     setDraft({
       title: work.title,
       category: work.category,
+      year: work.year,
       owners: work.owners.filter((o) => TEAMDIGITAL_MEMBERS.includes(o)),
       description: work.description,
       media: [...work.media],
@@ -376,6 +464,10 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
       setError('กรุณาเลือกหมวดหมู่');
       return;
     }
+    if (!Number.isInteger(draft.year) || draft.year < 2000 || draft.year > 2100) {
+      setError('กรุณาเลือกปี');
+      return;
+    }
     const owners = draft.owners.filter((o) => TEAMDIGITAL_MEMBERS.includes(o));
     if (owners.length === 0) {
       setError('กรุณาเลือกผู้รับผิดชอบจากทีม IT อย่างน้อย 1 คน');
@@ -386,6 +478,7 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
     const payload = {
       title,
       category: draft.category,
+      year: draft.year,
       owners,
       description: draft.description.trim(),
       media: draft.media,
@@ -397,11 +490,11 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
       : await supabase.from(TEAMDIGITAL_TABLE).insert(payload);
     setSaving(false);
     if (res.error) {
-      const missingCategory = /category/i.test(res.error.message);
-      setSetupHint(missingCategory);
+      const missingSchema = /category|year/i.test(res.error.message);
+      setSetupHint(missingSchema);
       setError(
-        missingCategory
-          ? 'หมวดหมู่ยังไม่รองรับงานแก้ระบบ — รัน SQL ใน Supabase ก่อน'
+        missingSchema
+          ? 'ยังไม่มีคอลัมน์หมวดหมู่หรือปี — รัน SQL ใน Supabase ก่อน'
           : res.error.message,
       );
       return;
@@ -454,6 +547,7 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
         </header>
 
         <div className="mb-5 flex flex-col gap-3">
+          <YearPicker years={yearOptions} value={yearFilter} onChange={setYearFilter} />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <input
               value={query}
@@ -517,7 +611,7 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
             {error}
             {setupHint && (
               <code className="mt-2 block whitespace-pre-wrap text-xs text-amber-50/90">
-                รันไฟล์ backend/supabase/sql/teamdigital_works.sql และ teamdigital_works_category.sql ใน Supabase SQL Editor เพื่อรองรับหมวดหมู่ งาน Dev / งาน UX/UI / งานแก้ระบบ
+                รันไฟล์ backend/supabase/sql/teamdigital_works.sql, teamdigital_works_category.sql และ teamdigital_works_year.sql ใน Supabase SQL Editor
               </code>
             )}
           </div>
@@ -533,7 +627,7 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
             <p className="mt-1 text-sm text-slate-400">
               {works.length === 0
                 ? 'เริ่มเก็บงานชิ้นแรกของทีม Digital ได้เลย'
-                : 'ลองเปลี่ยนหมวดหมู่ ผู้รับผิดชอบ หรือคำค้นหา'}
+                : `ลองเปลี่ยนหมวดหมู่ ผู้รับผิดชอบ คำค้นหา หรือดูปีอื่นจากตัวเลือกปีด้านบน`}
             </p>
           </div>
         ) : (
@@ -571,7 +665,7 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
                         ))}
                       </div>
                       <p className="line-clamp-2 text-xs leading-relaxed text-slate-400">{work.description || 'ไม่มีรายละเอียด'}</p>
-                      <p className="text-[10px] text-slate-500">{formatWhen(work.updated_at)}</p>
+                      <p className="text-[10px] text-slate-500">ปี {work.year} · {formatWhen(work.updated_at)}</p>
                     </div>
                   </button>
                   <div className="flex gap-2 border-t border-white/5 px-4 py-3">
@@ -595,7 +689,7 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.22em] text-cyan-300">
-                  {teamDigitalCategoryLabel(preview.category)}
+                  {teamDigitalCategoryLabel(preview.category)} · ปี {preview.year}
                 </p>
                 <h3 className="text-xl font-bold text-white">{preview.title}</h3>
               </div>
@@ -669,6 +763,15 @@ const AdminTeamDigitalWorksPage: React.FC = () => {
                   placeholder="เช่น Resource Hub Leave System"
                 />
               </label>
+
+              <div>
+                <YearPicker
+                  years={yearOptions}
+                  value={draft.year}
+                  onChange={(year) => setDraft((d) => ({ ...d, year }))}
+                  size="md"
+                />
+              </div>
 
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-slate-400">หมวดหมู่</span>

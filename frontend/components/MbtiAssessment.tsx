@@ -81,12 +81,19 @@ const slowScrollTo = (targetY: number, durationMs = SCROLL_DURATION_MS) => {
   requestAnimationFrame(tick);
 };
 
-const REG_FIELDS: { key: keyof Registration; placeholder: string; type: string; autoComplete: string; inputMode?: 'numeric' }[] = [
-  { key: 'firstName', placeholder: 'First Name', type: 'text', autoComplete: 'given-name' },
-  { key: 'lastName', placeholder: 'Last Name', type: 'text', autoComplete: 'family-name' },
-  { key: 'age', placeholder: 'Age', type: 'text', autoComplete: 'off', inputMode: 'numeric' },
-  { key: 'company', placeholder: 'Company', type: 'text', autoComplete: 'organization' },
-  { key: 'email', placeholder: 'Email', type: 'email', autoComplete: 'email' },
+const REG_FIELDS: {
+  key: keyof Registration;
+  label: string;
+  placeholder: string;
+  type: string;
+  autoComplete: string;
+  inputMode?: 'numeric';
+}[] = [
+  { key: 'firstName', label: 'ชื่อ', placeholder: 'Enter your first name', type: 'text', autoComplete: 'given-name' },
+  { key: 'lastName', label: 'นามสกุล', placeholder: 'Enter your last name', type: 'text', autoComplete: 'family-name' },
+  { key: 'age', label: 'อายุ', placeholder: 'Enter your age', type: 'text', autoComplete: 'off', inputMode: 'numeric' },
+  { key: 'company', label: 'บริษัท / องค์กร', placeholder: 'Enter your company', type: 'text', autoComplete: 'organization' },
+  { key: 'email', label: 'Email', placeholder: 'Enter your Email', type: 'email', autoComplete: 'email' },
 ];
 
 const PageHeader: React.FC = () => (
@@ -296,48 +303,77 @@ const MbtiAssessment: React.FC = () => {
   if (step === 'register') {
     return (
       <div className="min-h-[100dvh] bg-white text-black [color-scheme:light]">
-        <PageHeader />
-        <main className="mx-auto w-full max-w-5xl px-5 pb-16 sm:px-8">
-          <img
-            src={MBTI_ASSETS.registerBanner}
-            alt="Member Register"
-            className="mx-auto w-full max-w-[520px] select-none"
-            draggable={false}
-          />
-          <div className="mt-6 grid items-center gap-8 md:mt-10 md:grid-cols-[1fr_1.05fr] md:gap-12">
+        <div className="grid min-h-[100dvh] md:grid-cols-2">
+          <section className="relative flex min-h-[52dvh] flex-col overflow-hidden bg-[#FBF6E8] px-6 pb-6 pt-6 sm:px-10 sm:pt-8 md:min-h-[100dvh] md:px-10 lg:px-12">
+            <div className="pointer-events-none absolute -left-16 top-24 h-56 w-56 rounded-full bg-[#FFE9A3]/70 blur-2xl" />
+            <div className="pointer-events-none absolute -right-10 bottom-24 h-64 w-64 rounded-full bg-white/70 blur-2xl" />
+
+            <Link to="/" aria-label="กลับหน้าแรก" className="relative z-10 inline-flex items-center gap-2.5">
+              <img
+                src="/updates/MindDoJoLogo.jpg"
+                alt=""
+                className="h-8 w-8 rounded-md object-cover"
+                draggable={false}
+              />
+              <BrandLogo className="text-[22px] sm:text-[24px]" tone="dark" />
+              <span className="hidden h-5 w-px bg-black/15 sm:block" />
+              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45 sm:inline">
+                World Class Knowledge in Fun Workshop
+              </span>
+            </Link>
+
+            <div className="relative z-10 mx-auto mt-8 max-w-xl text-center md:mt-10 lg:mt-12">
+              <h1 className="text-[34px] font-black leading-[1.15] tracking-tight text-black sm:text-[44px] lg:text-[52px]" style={LEADERSHIP_HEADLINE_FONT}>
+                ความต่างที่เข้าใจได้
+                <br />
+                เริ่มจาก<span className="text-[#F5C400]">การรู้จักตัวเอง</span>
+              </h1>
+              <p className="mt-3 text-sm tracking-[0.28em] text-black/35 sm:text-base">Discovery your personality</p>
+            </div>
+
             <img
               src={MBTI_ASSETS.registerIllustration}
-              alt="MBTI – The Myers-Briggs Type Indicator"
-              className="mx-auto w-full max-w-[260px] select-none sm:max-w-[340px] md:max-w-[400px]"
+              alt="MBTI – Discovery your personality"
+              className="relative z-10 mx-auto mt-4 w-full max-w-[560px] select-none md:mt-5 lg:mt-6 lg:max-w-[620px]"
               draggable={false}
             />
-            <form onSubmit={handleRegister} noValidate className="w-full">
-              <div className="space-y-3.5">
-                {REG_FIELDS.map(({ key, placeholder, type, autoComplete, inputMode }) => (
-                  <input
-                    key={key}
-                    id={`mbti-${key}`}
-                    type={type}
-                    inputMode={inputMode}
-                    value={reg[key]}
-                    onChange={(e) => {
-                      const v = key === 'age' ? e.target.value.replace(/\D/g, '').slice(0, 3) : e.target.value;
-                      setReg((prev) => ({ ...prev, [key]: v }));
-                      setRegError(null);
-                    }}
-                    placeholder={placeholder}
-                    aria-label={placeholder}
-                    autoComplete={autoComplete}
-                    required
-                    className="w-full rounded-md border-2 bg-white px-4 py-3 text-[15px] font-medium text-black placeholder:text-gray-500 focus:outline-none focus:ring-4 focus:ring-[#FFCC00]/40"
-                    style={{ borderColor: YELLOW }}
-                  />
+
+            <p className="relative z-10 mt-auto pt-4 text-[11px] text-black/35">© 2026 MindDoJo CO., LTD</p>
+          </section>
+
+          <section className="flex items-center bg-white px-6 py-10 sm:px-10 md:px-8 lg:px-14">
+            <form onSubmit={handleRegister} noValidate className="mx-auto w-full max-w-[460px]">
+              <h2 className="text-[28px] font-black leading-tight text-black sm:text-[32px]" style={LEADERSHIP_HEADLINE_FONT}>
+                เริ่มต้นแบบทดสอบ <span className="text-[#F5C400]">MBTI</span>
+              </h2>
+              <p className="mt-1 text-sm text-black/40">กรอกข้อมูลเพื่อเข้าสู่แบบทดสอบ</p>
+
+              <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {REG_FIELDS.map(({ key, label, placeholder, type, autoComplete, inputMode }) => (
+                  <label key={key} className={key === 'email' ? 'block sm:col-span-2' : 'block'}>
+                    <span className="mb-1.5 block text-sm font-semibold text-black">{label}</span>
+                    <input
+                      id={`mbti-${key}`}
+                      type={type}
+                      inputMode={inputMode}
+                      value={reg[key]}
+                      onChange={(e) => {
+                        const v = key === 'age' ? e.target.value.replace(/\D/g, '').slice(0, 3) : e.target.value;
+                        setReg((prev) => ({ ...prev, [key]: v }));
+                        setRegError(null);
+                      }}
+                      placeholder={placeholder}
+                      autoComplete={autoComplete}
+                      required
+                      className="w-full rounded-lg border border-black/10 bg-white px-3.5 py-2.5 text-[14px] text-black placeholder:text-black/30 focus:border-[#F5C400] focus:outline-none focus:ring-4 focus:ring-[#FFCC00]/30"
+                    />
+                  </label>
                 ))}
               </div>
 
-              <p className="mt-4 text-xs leading-relaxed text-gray-700 sm:text-[13px]">{MBTI_PDPA_TEXT}</p>
+              <p className="mt-4 text-[11px] leading-relaxed text-black/45 sm:text-xs">{MBTI_PDPA_TEXT}</p>
 
-              <label className="mt-5 flex cursor-pointer items-center gap-3 text-sm text-gray-800">
+              <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm text-black/70">
                 <input
                   type="checkbox"
                   checked={consent}
@@ -345,17 +381,17 @@ const MbtiAssessment: React.FC = () => {
                     setConsent(e.target.checked);
                     setRegError(null);
                   }}
-                  className="h-5 w-5 shrink-0 cursor-pointer rounded border-gray-400 accent-black"
+                  className="h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 accent-[#F5C400]"
                 />
                 ฉันยอมรับข้อกำหนดและเงื่อนไข
               </label>
 
               <button
                 type="submit"
-                className="mt-5 w-full rounded-md py-3 text-lg font-bold text-black shadow-md transition-all hover:brightness-95 active:scale-[0.99]"
+                className="mt-6 w-full rounded-xl py-3.5 text-base font-bold text-black shadow-sm transition hover:brightness-95 active:scale-[0.99]"
                 style={{ backgroundColor: YELLOW }}
               >
-                ส่ง
+                เริ่มทำแบบทดสอบ
               </button>
               {regError && (
                 <p role="alert" className="mt-3 text-center text-sm font-semibold text-red-600">
@@ -363,8 +399,8 @@ const MbtiAssessment: React.FC = () => {
                 </p>
               )}
             </form>
-          </div>
-        </main>
+          </section>
+        </div>
       </div>
     );
   }

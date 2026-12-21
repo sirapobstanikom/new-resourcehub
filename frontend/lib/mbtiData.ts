@@ -20,8 +20,7 @@ export const MBTI_POINTS_PER_ITEM = 5;
 export const MBTI_ASSETS = {
   registerBanner:
     'https://static.wixstatic.com/media/8f9517_a1784265c2a9420683cf5258724a87f7~mv2.png/v1/crop/x_300,y_1030,w_2150,h_560/fill/w_1075,h_280,al_c,q_90,enc_auto/register-banner.png',
-  registerIllustration:
-    'https://static.wixstatic.com/media/8f9517_d1f460b285954355b60faea8c78e3213~mv2.png/v1/crop/x_260,y_210,w_2120,h_2290/fill/w_800,h_864,al_c,q_90,enc_auto/mbti-illustration.png',
+  registerIllustration: '/images/mbti/login-illustration.png',
   testBanner:
     'https://static.wixstatic.com/media/8f9517_41f9a26b2e8e40fe8aa8780d06c73a54~mv2.png/v1/crop/x_240,y_740,w_2590,h_1480/fill/w_1036,h_592,al_c,q_90,enc_auto/test-banner.png',
 };
