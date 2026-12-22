@@ -47,6 +47,7 @@ interface Draft {
 
 const DRAFT_KEY = 'mbti_assessment_draft_v1';
 const YELLOW = '#FFCC00';
+const LOGIN_HEADLINE_FONT: React.CSSProperties = { fontFamily: "'Prompt', 'Anuphan', sans-serif" };
 const LETTER_ORDER = 'EISNTFJP';
 const EMPTY_REG: Registration = { firstName: '', lastName: '', age: '', company: '', email: '' };
 const SCORE_OPTIONS = Array.from({ length: MBTI_POINTS_PER_ITEM + 1 }, (_, i) => i);
@@ -309,56 +310,62 @@ const MbtiAssessment: React.FC = () => {
 
   if (step === 'register') {
     return (
-      <div className="min-h-[100dvh] bg-white text-black [color-scheme:light]">
-        <div className="grid min-h-[100dvh] md:grid-cols-2">
-          <section className="relative flex min-h-[52dvh] flex-col overflow-visible bg-[#FBF6E8] px-6 pb-6 pt-6 sm:px-10 sm:pt-8 md:min-h-[100dvh] md:px-8 lg:px-12">
-            <div className="pointer-events-none absolute -left-16 top-24 h-56 w-56 rounded-full bg-[#FFE9A3]/70 blur-2xl" />
-            <div className="pointer-events-none absolute -right-10 bottom-24 h-64 w-64 rounded-full bg-white/70 blur-2xl" />
+      <div className="min-h-[100dvh] overflow-x-hidden bg-white text-black [color-scheme:light]">
+        <div className="grid min-h-[100dvh] md:grid-cols-[minmax(0,1.42fr)_minmax(320px,1fr)]">
+          <section className="relative flex min-h-[58dvh] flex-col overflow-hidden bg-[#FFF9EE] px-5 pb-4 pt-5 sm:px-8 sm:pt-6 md:min-h-[100dvh] md:px-7 lg:px-9">
+            <div className="pointer-events-none absolute -left-24 top-8 h-[280px] w-[280px] rounded-full bg-[#FFE9B0]/45 sm:h-[360px] sm:w-[360px]" />
+            <div className="pointer-events-none absolute -right-20 top-[42%] h-[300px] w-[300px] rounded-full bg-[#FFF3CC]/55 sm:h-[400px] sm:w-[400px]" />
+            <div className="pointer-events-none absolute -bottom-20 left-[16%] h-[240px] w-[240px] rounded-full bg-[#FFE7A8]/30 sm:h-[320px] sm:w-[320px]" />
 
-            <Link to="/" aria-label="กลับหน้าแรก" className="relative z-10 inline-flex items-center gap-2.5">
+            <Link to="/" aria-label="กลับหน้าแรก" className="relative z-10 inline-flex max-w-full items-center gap-2">
               <img
                 src="/updates/MindDoJoLogo.jpg"
                 alt=""
-                className="h-8 w-8 rounded-md object-cover"
+                className="h-7 w-7 rounded-[6px] object-cover sm:h-8 sm:w-8"
                 draggable={false}
               />
-              <BrandLogo className="text-[22px] sm:text-[24px]" tone="dark" />
-              <span className="hidden h-5 w-px bg-black/15 sm:block" />
-              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45 sm:inline">
+              <BrandLogo className="text-[20px] sm:text-[22px]" tone="dark" />
+              <span className="hidden h-4 w-px bg-black/15 sm:block" />
+              <span className="hidden truncate text-[9px] font-semibold uppercase tracking-[0.16em] text-black/40 md:inline">
                 World Class Knowledge in Fun Workshop
               </span>
             </Link>
 
-            <div className="relative z-10 mx-auto mt-8 max-w-xl text-center md:mt-10 lg:mt-12">
-              <h1 className="text-[34px] font-black leading-[1.15] tracking-tight text-black sm:text-[44px] lg:text-[52px]" style={LEADERSHIP_HEADLINE_FONT}>
+            <div className="relative z-10 mx-auto flex w-full max-w-[820px] flex-1 flex-col items-center justify-center py-3 sm:py-4">
+              <h1
+                className="text-center text-[30px] font-extrabold leading-[1.12] tracking-tight text-black sm:text-[40px] lg:text-[46px] xl:text-[52px]"
+                style={LOGIN_HEADLINE_FONT}
+              >
                 ความต่างที่เข้าใจได้
                 <br />
-                เริ่มจาก<span className="text-[#F5C400]">การรู้จักตัวเอง</span>
+                เริ่มจาก<span className="text-[#FFCC00]">การรู้จักตัวเอง</span>
               </h1>
-              <p className="mt-3 text-sm tracking-[0.28em] text-black/35 sm:text-base">Discovery your personality</p>
+              <p className="mt-2 text-center text-[11px] tracking-[0.28em] text-black/35 sm:mt-3 sm:text-[13px] sm:tracking-[0.34em]">
+                Discovery your personality
+              </p>
+              <img
+                src={MBTI_ASSETS.registerIllustration}
+                alt="MBTI – Discovery your personality"
+                className="mt-2 h-auto w-full select-none object-contain sm:mt-3"
+                style={{ maxHeight: 'min(44dvh, 390px)' }}
+                draggable={false}
+              />
             </div>
 
-            <img
-              src={MBTI_ASSETS.registerIllustration}
-              alt="MBTI – Discovery your personality"
-              className="relative z-10 mx-auto mt-3 w-full max-w-[680px] select-none object-contain md:mt-4 lg:mt-5 lg:max-w-[760px]"
-              draggable={false}
-            />
-
-            <p className="relative z-10 mt-auto pt-4 text-[11px] text-black/35">© 2026 MindDoJo CO., LTD</p>
+            <p className="relative z-10 text-[11px] text-black/40">© 2026 MindDojo CO., LTD</p>
           </section>
 
-          <section className="flex items-center bg-white px-6 py-10 sm:px-10 md:px-8 lg:px-14">
-            <form onSubmit={handleRegister} noValidate className="mx-auto w-full max-w-[460px]">
-              <h2 className="text-[28px] font-black leading-tight text-black sm:text-[32px]" style={LEADERSHIP_HEADLINE_FONT}>
-                เริ่มต้นแบบทดสอบ <span className="text-[#F5C400]">MBTI</span>
+          <section className="flex items-center bg-white px-5 py-8 sm:px-8 md:px-7 lg:px-10">
+            <form onSubmit={handleRegister} noValidate className="mx-auto w-full max-w-[400px]">
+              <h2 className="text-[24px] font-extrabold leading-tight text-black sm:text-[28px]" style={LOGIN_HEADLINE_FONT}>
+                เริ่มต้นแบบทดสอบ <span className="text-[#FFCC00]">MBTI</span>
               </h2>
-              <p className="mt-1 text-sm text-black/40">กรอกข้อมูลเพื่อเข้าสู่แบบทดสอบ</p>
+              <p className="mt-1 text-[13px] text-black/40">กรอกข้อมูลเพื่อเข้าสู่แบบทดสอบ</p>
 
-              <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-x-3 sm:gap-y-3.5">
                 {REG_FIELDS.map(({ key, label, placeholder, type, autoComplete, inputMode }) => (
                   <label key={key} className={key === 'email' ? 'block sm:col-span-2' : 'block'}>
-                    <span className="mb-1.5 block text-sm font-semibold text-black">{label}</span>
+                    <span className="mb-1 block text-[13px] font-semibold text-black">{label}</span>
                     <input
                       id={`mbti-${key}`}
                       type={type}
@@ -372,15 +379,15 @@ const MbtiAssessment: React.FC = () => {
                       placeholder={placeholder}
                       autoComplete={autoComplete}
                       required
-                      className="w-full rounded-lg border border-black/10 bg-white px-3.5 py-2.5 text-[14px] text-black placeholder:text-black/30 focus:border-[#F5C400] focus:outline-none focus:ring-4 focus:ring-[#FFCC00]/30"
+                      className="h-10 w-full rounded-md border border-black/10 bg-white px-3 text-[13px] text-black placeholder:text-black/30 focus:border-[#FFCC00] focus:outline-none focus:ring-4 focus:ring-[#FFCC00]/25"
                     />
                   </label>
                 ))}
               </div>
 
-              <p className="mt-4 text-[11px] leading-relaxed text-black/45 sm:text-xs">{MBTI_PDPA_TEXT}</p>
+              <p className="mt-3.5 text-[11px] leading-relaxed text-black/45">{MBTI_PDPA_TEXT}</p>
 
-              <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm text-black/70">
+              <label className="mt-3 flex cursor-pointer items-center gap-2 text-[13px] text-black/70">
                 <input
                   type="checkbox"
                   checked={consent}
@@ -388,14 +395,14 @@ const MbtiAssessment: React.FC = () => {
                     setConsent(e.target.checked);
                     setRegError(null);
                   }}
-                  className="h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 accent-[#F5C400]"
+                  className="h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-gray-300 accent-[#FFCC00]"
                 />
                 ฉันยอมรับข้อกำหนดและเงื่อนไข
               </label>
 
               <button
                 type="submit"
-                className="mt-6 w-full rounded-xl py-3.5 text-base font-bold text-black shadow-sm transition hover:brightness-95 active:scale-[0.99]"
+                className="mt-4 h-11 w-full rounded-lg text-[15px] font-bold text-black transition hover:brightness-95 active:scale-[0.99]"
                 style={{ backgroundColor: YELLOW }}
               >
                 เริ่มทำแบบทดสอบ
