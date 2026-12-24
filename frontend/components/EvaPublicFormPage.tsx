@@ -287,6 +287,7 @@ const EvaPublicFormPage: React.FC = () => {
           if (subItems.length > 0) {
             return subItems.map((subItem, itemIdx) => ({
               prompt: prompt.title,
+              promptId: prompt.id,
               subPrompt: subItem.text,
               promptType: prompt.type,
               answer: (answers[`${prompt.id}::${itemIdx}`] || '').trim(),
@@ -295,6 +296,7 @@ const EvaPublicFormPage: React.FC = () => {
           return [
             {
               prompt: prompt.title,
+              promptId: prompt.id,
               promptType: prompt.type,
               answer: (answers[`${prompt.id}::0`] || '').trim(),
             },
@@ -311,6 +313,7 @@ const EvaPublicFormPage: React.FC = () => {
             return [
               {
                 prompt: prompt.title,
+                promptId: prompt.id,
                 promptType: prompt.type,
                 tableRow: ri,
                 commitmentColumn: 'commitment' as const,
@@ -320,6 +323,7 @@ const EvaPublicFormPage: React.FC = () => {
               },
               {
                 prompt: prompt.title,
+                promptId: prompt.id,
                 promptType: prompt.type,
                 tableRow: ri,
                 commitmentColumn: 'by_when' as const,
@@ -328,6 +332,7 @@ const EvaPublicFormPage: React.FC = () => {
               },
               {
                 prompt: prompt.title,
+                promptId: prompt.id,
                 promptType: prompt.type,
                 tableRow: ri,
                 commitmentColumn: 'how_know' as const,
@@ -346,6 +351,7 @@ const EvaPublicFormPage: React.FC = () => {
           return [
             {
               prompt: prompt.title,
+              promptId: prompt.id,
               subPrompt: copy.fullSentence,
               promptType: prompt.type,
               answer: `${lead}${a}${bridge}${b}${close}`,
@@ -355,6 +361,7 @@ const EvaPublicFormPage: React.FC = () => {
         return [
           {
             prompt: prompt.title,
+            promptId: prompt.id,
             promptType: prompt.type,
             answer: (() => {
               const value = (answers[prompt.id] || '').trim();

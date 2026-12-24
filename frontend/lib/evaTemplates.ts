@@ -122,6 +122,7 @@ export function isEvaPromptRequiredForAnswer(prompt: EvaPrompt): boolean {
 
 export type EvaExportAnswer = {
   prompt?: string;
+  promptId?: string;
   subPrompt?: string;
   answer?: string;
   promptType?: string;
@@ -162,9 +163,40 @@ export function getEvaExportTotalScoreLabel(answers: EvaExportAnswer[]): string 
   return `${score}/${scored.length}`;
 }
 
+const EVA_NAME_PROMPT = /ชื่อ|นามสกุล|\bname\b/i;
+const PTT_SATISFACTION_PROMPT = 'ประเมินความพึงพอใจในการดูงาน';
+
 export function getEvaExportUserName(answers: EvaExportAnswer[]): string {
   const cleaned = (answers[0]?.answer || '').replace(/\s+/g, ' ').trim();
   return cleaned || 'ไม่ระบุชื่อ';
+}
+
+function isEvaNamePrompt(prompt?: string): boolean {
+  return EVA_NAME_PROMPT.test(prompt || '');
+}
+
+/** คีย์คอลัมน์ของแต่ละคำตอบ — ถ้าชื่อโจทย์ซ้ำในชุดเดียวกัน จะแยกคอลัมน์ไม่ให้ทับกัน */
+export function getEvaExportColumnKeys(answers: EvaExportAnswer[]): Array<string | null> {
+  const baseKeys = answers.map((answer) => getEvaExportColumnKey(answer));
+  const counts = new Map<string, number>();
+  for (const key of baseKeys) {
+    if (!key) continue;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+
+  const seen = new Map<string, number>();
+  return baseKeys.map((key, idx) => {
+    if (!key) return null;
+    if ((counts.get(key) || 0) < 2) return key;
+    const occurrence = (seen.get(key) || 0) + 1;
+    seen.set(key, occurrence);
+    const prompt = answers[idx]?.prompt || '';
+    if (prompt.includes(PTT_SATISFACTION_PROMPT)) {
+      const place = occurrence === 1 ? 'ARV' : occurrence === 2 ? 'Microsoft Thailand' : `ชุดที่ ${occurrence}`;
+      return `${place} · ${key}`;
+    }
+    return `${key} (${occurrence})`;
+  });
 }
 
 export function buildEvaExportSheetRows(
@@ -174,11 +206,14 @@ export function buildEvaExportSheetRows(
   if (entries.length === 0) return [];
 
   const groups = new Map<string, Array<{ createdAt: string; answers: EvaExportAnswer[] }>>();
-  for (const entry of entries) {
-    const userName = getEvaExportUserName(entry.answers);
-    const list = groups.get(userName) || [];
-    groups.set(userName, [...list, entry]);
-  }
+  entries.forEach((entry, index) => {
+    // แบบที่ข้อแรกไม่ใช่ชื่อผู้ตอบ ห้ามยุบหลายคนเป็นแถวเดียวจากข้อความคำตอบ
+    const groupKey = isEvaNamePrompt(entry.answers[0]?.prompt)
+      ? getEvaExportUserName(entry.answers)
+      : `submission:${index}:${entry.createdAt}`;
+    const list = groups.get(groupKey) || [];
+    groups.set(groupKey, [...list, entry]);
+  });
 
   groups.forEach((subs, userName) => {
     groups.set(
@@ -195,11 +230,7 @@ export function buildEvaExportSheetRows(
 
   const questionKeys = Array.from(
     new Set(
-      entries.flatMap((entry) =>
-        entry.answers
-          .map((answer) => getEvaExportColumnKey(answer))
-          .filter((key): key is string => Boolean(key))
-      )
+      entries.flatMap((entry) => getEvaExportColumnKeys(entry.answers).filter((key): key is string => Boolean(key)))
     )
   );
 
@@ -209,11 +240,12 @@ export function buildEvaExportSheetRows(
     return latestB.localeCompare(latestA);
   });
 
-  return sortedUsers.map(([userName, submissions], idx) => {
+  return sortedUsers.map(([groupKey, submissions], idx) => {
     const latest = submissions[submissions.length - 1];
+    const named = isEvaNamePrompt(latest?.answers[0]?.prompt);
     const row: Record<string, string | number> = {
       ลำดับ: idx + 1,
-      ชื่อ: userName,
+      ชื่อ: named ? groupKey : `ผู้ตอบ ${idx + 1}`,
     };
 
     for (let attemptIdx = 0; attemptIdx < maxAttempts; attemptIdx++) {
@@ -230,8 +262,9 @@ export function buildEvaExportSheetRows(
     questionKeys.forEach((key) => {
       row[key] = '';
     });
-    latest?.answers.forEach((answer) => {
-      const key = getEvaExportColumnKey(answer);
+    const latestKeys = latest ? getEvaExportColumnKeys(latest.answers) : [];
+    latest?.answers.forEach((answer, answerIdx) => {
+      const key = latestKeys[answerIdx];
       if (!key) return;
       row[key] = getEvaExportCellValue(answer);
     });
@@ -1035,7 +1068,7 @@ export function createPttGspInnoTour2EvaTemplate(
       },
       tbaRating(
         'ptt-gsp-arv-sat',
-        '3. ประเมินความพึงพอใจในการดูงาน (5 = มากที่สุด / 4 = มาก / 3 = ปานกลาง / 2 = น้อย / 1 = น้อยที่สุด)',
+        'ARV · 3. ประเมินความพึงพอใจในการดูงาน (5 = มากที่สุด / 4 = มาก / 3 = ปานกลาง / 2 = น้อย / 1 = น้อยที่สุด)',
         PTT_GSP_SATISFACTION_ITEMS
       ),
 
@@ -1061,7 +1094,7 @@ export function createPttGspInnoTour2EvaTemplate(
       },
       tbaRating(
         'ptt-gsp-ms-sat',
-        '3. ประเมินความพึงพอใจในการดูงาน (5 = มากที่สุด / 4 = มาก / 3 = ปานกลาง / 2 = น้อย / 1 = น้อยที่สุด)',
+        'Microsoft Thailand · 3. ประเมินความพึงพอใจในการดูงาน (5 = มากที่สุด / 4 = มาก / 3 = ปานกลาง / 2 = น้อย / 1 = น้อยที่สุด)',
         PTT_GSP_SATISFACTION_ITEMS
       ),
     ],
@@ -1098,13 +1131,35 @@ export function upgradePttGspInnoTour2EvaTemplate(
       /Microsoft Thailand/i.test(p.title || '') ||
       (p.descriptionLines ?? []).some((l) => /Microsoft Thailand/i.test(l.text))
   );
-  if (hasArv && hasMs) return template;
-  const fresh = createPttGspInnoTour2EvaTemplate(new Set([template.id]));
-  return {
-    ...fresh,
-    id: template.id,
-    updatedAt: new Date().toISOString(),
-  };
+  if (!(hasArv && hasMs)) {
+    const fresh = createPttGspInnoTour2EvaTemplate(new Set([template.id]));
+    return {
+      ...fresh,
+      id: template.id,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  let changed = false;
+  const prompts = template.prompts.map((prompt) => {
+    if (prompt.id === 'ptt-gsp-arv-sat' && !prompt.title.startsWith('ARV')) {
+      changed = true;
+      return {
+        ...prompt,
+        title: 'ARV · 3. ประเมินความพึงพอใจในการดูงาน (5 = มากที่สุด / 4 = มาก / 3 = ปานกลาง / 2 = น้อย / 1 = น้อยที่สุด)',
+      };
+    }
+    if (prompt.id === 'ptt-gsp-ms-sat' && !prompt.title.startsWith('Microsoft Thailand')) {
+      changed = true;
+      return {
+        ...prompt,
+        title:
+          'Microsoft Thailand · 3. ประเมินความพึงพอใจในการดูงาน (5 = มากที่สุด / 4 = มาก / 3 = ปานกลาง / 2 = น้อย / 1 = น้อยที่สุด)',
+      };
+    }
+    return prompt;
+  });
+  return changed ? { ...template, prompts, updatedAt: new Date().toISOString() } : template;
 }
 
 export function ensurePttGspInnoTour2EvaTemplate(
